@@ -1,0 +1,2510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>黄山の美 確率・課金パック到達率計算ツール</title>
+  <style>
+    /* =====================================================================
+       和紙・墨・青磁基調のレスポンシブデザイン
+       ===================================================================== */
+    :root {
+      --paper: #f4f1ea;
+      --paper-dot: rgba(34, 49, 45, 0.05);
+      --ink: #1e2623;
+      --ink-deep: #172420;
+      --ink-muted: #505c57;
+      --ink-soft: #717d78;
+      --surface: #fcfbf7;
+      --surface-pure: #ffffff;
+      --surface-tint: #eae5d9;
+      --border: #d6cebe;
+      --border-strong: #b6aa95;
+
+      /* 青磁・金泥・朱印 */
+      --celadon: #2a6f68;
+      --celadon-dark: #1f5650;
+      --celadon-soft: rgba(42, 111, 104, 0.11);
+      --gold: #a4721e;
+      --gold-soft: rgba(164, 114, 30, 0.14);
+      --vermilion: #a93f39;
+      --vermilion-soft: rgba(169, 63, 57, 0.12);
+      --opened-bg: #dbd4c6;
+      --opened-ink: #645d52;
+
+      --shadow-sm: 0 2px 8px rgba(23, 36, 32, 0.06);
+      --shadow-md: 0 10px 26px rgba(23, 36, 32, 0.11);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background-color: var(--paper);
+      background-image:
+        radial-gradient(var(--paper-dot) 1px, transparent 1px),
+        radial-gradient(var(--paper-dot) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 14px 12px 56px;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 22px 24px 72px;
+      }
+    }
+
+    /* ヘッダー */
+    .hero-header {
+      background: linear-gradient(135deg, #172420 0%, #1f3b35 60%, #2a6f68 100%);
+      color: #f8f5ee;
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .crest {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      background: rgba(252, 251, 247, 0.12);
+      border: 1px solid rgba(235, 200, 128, 0.55);
+      color: #f6e1b4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
+
+    .hero-header h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 1.18rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #fcfbf7;
+    }
+
+    @media (min-width: 640px) {
+      .hero-header h1 {
+        font-size: 1.4rem;
+      }
+    }
+
+    .hero-sub {
+      margin: 3px 0 0;
+      font-size: 0.8rem;
+      color: rgba(248, 245, 238, 0.82);
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-light {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: rgba(252, 251, 247, 0.14);
+      color: #f8f5ee;
+      border: 1px solid rgba(252, 251, 247, 0.22);
+    }
+
+    /* 注記帯 */
+    .notice-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 18px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: var(--radius-md);
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .notice-strip strong {
+      color: var(--ink);
+    }
+
+    /* 主要指標カード */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 640px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1080px) {
+      .summary-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface-pure);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .kpi-card.primary {
+      border-color: var(--celadon);
+      background: linear-gradient(180deg, #ffffff 0%, rgba(42, 111, 104, 0.08) 100%);
+    }
+
+    .kpi-label {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .kpi-value {
+      font-size: 1.52rem;
+      font-weight: 800;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      line-height: 1.22;
+    }
+
+    .kpi-card.primary .kpi-value {
+      color: var(--celadon);
+    }
+
+    .kpi-sub {
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+
+    /* メイン2カラム */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 1020px) {
+      .main-grid {
+        grid-template-columns: minmax(360px, 430px) 1fr;
+        align-items: start;
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+
+    .card-head {
+      background: var(--ink-deep);
+      color: #f7f4ec;
+      padding: 11px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .card-head-sub {
+      font-size: 0.73rem;
+      color: rgba(247, 244, 236, 0.78);
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .hint {
+      margin: 0 0 12px;
+      font-size: 0.79rem;
+      color: var(--ink-muted);
+    }
+
+    /* ボタン */
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-pure);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 34px;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-tint);
+    }
+
+    .btn-celadon {
+      background: var(--celadon);
+      border-color: var(--celadon);
+      color: #ffffff;
+    }
+
+    .btn-celadon:hover {
+      background: var(--celadon-dark);
+      border-color: var(--celadon-dark);
+    }
+
+    .btn-sm {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      min-height: 29px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    /* ピラミッド盤面 */
+    .pyramid-box {
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .pyramid-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-info {
+      width: 98px;
+      flex-shrink: 0;
+      text-align: right;
+      line-height: 1.25;
+    }
+
+    .row-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: block;
+    }
+
+    .row-sub {
+      font-size: 0.69rem;
+      color: var(--ink-muted);
+    }
+
+    .row-cells {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .cell-btn {
+      flex: 1 1 0;
+      max-width: 44px;
+      height: 44px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-pure);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      transition: transform 0.08s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .cell-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--celadon);
+    }
+
+    .cell-btn.is-left:not(.is-opened) {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, #ffffff, var(--gold-soft));
+    }
+
+    .cell-btn.is-active-row:not(.is-opened) {
+      box-shadow: 0 0 0 2px var(--celadon-soft);
+    }
+
+    .cell-btn.is-opened {
+      background: var(--opened-bg);
+      border-color: var(--border);
+      color: var(--opened-ink);
+    }
+
+    .cell-tag {
+      font-size: 0.6rem;
+      line-height: 1;
+      margin-top: 2px;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .cell-btn.is-opened .cell-tag {
+      color: var(--opened-ink);
+    }
+
+    .banner {
+      margin-top: 11px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--celadon-soft);
+      color: var(--ink);
+      font-size: 0.8rem;
+    }
+
+    .banner.warn {
+      background: var(--vermilion-soft);
+      color: var(--vermilion);
+      font-weight: 600;
+    }
+
+    /* フォーム */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    input[type="number"],
+    input[type="text"],
+    select {
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-pure);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid var(--celadon-soft);
+      border-color: var(--celadon);
+    }
+
+    .goal-box {
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--celadon);
+      background: var(--celadon-soft);
+      font-size: 0.8rem;
+    }
+
+    .goal-desc {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .balance-grid {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .balance-cell {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-pure);
+      font-size: 0.76rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .balance-cell span {
+      display: block;
+      color: var(--ink-soft);
+      font-size: 0.71rem;
+    }
+
+    .balance-cell strong {
+      font-size: 0.94rem;
+      color: var(--ink);
+    }
+
+    .balance-cell.accent {
+      border-color: var(--celadon);
+      background: var(--celadon-soft);
+    }
+
+    .balance-cell.accent strong {
+      color: var(--celadon-dark);
+    }
+
+    /* テーブル */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-pure);
+    }
+
+    .table-wrap.scroll-y {
+      max-height: 310px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface-tint);
+      color: var(--ink-muted);
+      font-weight: 700;
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    thead th:first-child,
+    tbody td:first-child {
+      text-align: left;
+    }
+
+    tbody td {
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr.is-selected {
+      background: var(--celadon-soft);
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.69rem;
+      font-weight: 700;
+    }
+
+    .badge.done {
+      background: var(--opened-bg);
+      color: var(--opened-ink);
+    }
+
+    .badge.chain {
+      background: var(--celadon-soft);
+      color: var(--celadon);
+    }
+
+    .badge.miss {
+      background: var(--surface-tint);
+      color: var(--ink-soft);
+    }
+
+    /* ステッパー */
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface-pure);
+      overflow: hidden;
+    }
+
+    .stepper button {
+      border: none;
+      background: var(--surface-tint);
+      color: var(--ink);
+      width: 27px;
+      height: 27px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper button:hover {
+      background: var(--border);
+    }
+
+    .stepper span {
+      min-width: 34px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0 5px;
+    }
+
+    /* セグメント切替 */
+    .seg-row {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: var(--surface-pure);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--celadon);
+      color: #ffffff;
+    }
+
+    /* グラフ */
+    .chart-shell {
+      background: var(--surface-pure);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 10px 6px;
+    }
+
+    .chart-svg {
+      display: block;
+      width: 100%;
+      height: 252px;
+      user-select: none;
+    }
+
+    .inspector {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-tint);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 12px;
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (min-width: 640px) {
+      .inspector {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .inspector-frac {
+      grid-column: 1 / -1;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      word-break: break-all;
+    }
+
+    /* ショップ枠 */
+    .shop-subbox {
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface-pure);
+      margin-bottom: 12px;
+    }
+
+    .shop-subbox:last-child {
+      margin-bottom: 0;
+    }
+
+    .shop-subtitle {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .day-tier-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    @media (min-width: 560px) {
+      .day-tier-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .explorer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .explorer-result {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-pure);
+      border: 1px solid var(--celadon);
+      font-size: 0.82rem;
+    }
+
+    .inline-input {
+      width: 68px !important;
+      min-height: 29px !important;
+      padding: 3px 6px !important;
+      font-size: 0.78rem !important;
+      text-align: right;
+    }
+
+    .delta-pos {
+      color: var(--celadon);
+      font-weight: 700;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: var(--ink-deep);
+      color: #fcfbf7;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー -->
+    <header class="hero-header">
+      <div class="hero-left">
+        <div class="crest" aria-hidden="true">黄山</div>
+        <div>
+          <h1>黄山の美 確率・課金パック到達率計算ツール</h1>
+          <p class="hero-sub">開催期間：2026.12.15–12.17（全3日間集計）</p>
+        </div>
+      </div>
+      <div class="hero-meta">
+        <span id="calcModeBadge" class="pill-light">完全厳密分数計算</span>
+        <span id="scoreMemoBadge" class="pill-light">遊覧得点目安：0点</span>
+      </div>
+    </header>
+
+    <!-- 注記 -->
+    <div class="notice-strip" role="note" aria-label="イベントの注意事項">
+      <span><strong>※小銭神なし</strong></span>
+      <span>回復アイテム持ち越し <strong>不可</strong></span>
+      <span>交換ポイント持ち越し <strong>可</strong></span>
+      <span>遊覧得点：1消費あたり <strong>10点</strong>（1周：11〜32個、中央値21.5個）</span>
+    </div>
+
+    <!-- 主要指標カード -->
+    <section class="summary-grid" aria-label="主要計算結果">
+      <div class="kpi-card primary">
+        <span class="kpi-label">目標到達確率</span>
+        <span id="kpiReachProb" class="kpi-value">0.000%</span>
+        <span id="kpiReachSub" class="kpi-sub">-</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">課金合計額</span>
+        <span id="kpiTotalYen" class="kpi-value">¥0</span>
+        <span id="kpiTotalIngot" class="kpi-sub">消費元宝：0 元宝</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">追加消費できる上限</span>
+        <span id="kpiSpendLimit" class="kpi-value">0 個</span>
+        <span id="kpiSpendSub" class="kpi-sub">-</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">期待追加消費数</span>
+        <span id="kpiExpected" class="kpi-value">0.00 個</span>
+        <span id="kpiRange" class="kpi-sub">-</span>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <!-- 左カラム -->
+      <div class="stack">
+        <!-- 盤面 -->
+        <section class="card" aria-label="現在の盤面設定">
+          <div class="card-head">
+            <h2>1. 現在の盤面（全6段）</h2>
+            <span class="card-head-sub">下から1段目〜6段目</span>
+          </div>
+          <div class="card-body">
+            <p class="hint">
+              マスをクリックして開放状態を切り替えます。一番左の当たりマスを開放すると、その段の残りマスは消費なしで開放されて次の段へ進みます。
+            </p>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-celadon" id="resetBoardBtn">全マス未開放にする</button>
+            </div>
+            <div id="pyramidContainer" class="pyramid-box"></div>
+            <div id="boardStatusBanner" class="banner"></div>
+          </div>
+        </section>
+
+        <!-- ステージ目標と収支 -->
+        <section class="card" aria-label="ステージ目標とアイテム収支">
+          <div class="card-head">
+            <h2>2. ステージ目標とアイテム収支</h2>
+          </div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field">
+                <label for="currentStageInput">現在ステージ</label>
+                <input id="currentStageInput" type="number" min="0" max="300" step="1" value="1" />
+              </div>
+              <div class="field">
+                <label for="targetStageInput">目標ステージ</label>
+                <input id="targetStageInput" type="number" min="1" max="300" step="1" value="3" />
+              </div>
+              <div class="field full">
+                <div class="goal-box">
+                  <strong id="stageGoalTitle">ステージ 3 をクリア（ステージ 3 の頂上クリアまで）</strong>
+                  <span id="stageGoalDesc" class="goal-desc">ステージ 1 残り分（冬雪クリアまで） ＋ 完全ステージ 2 周</span>
+                </div>
+              </div>
+              <div class="field full">
+                <label for="spentItemsInput">既消費アイテム数</label>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+                  <input id="spentItemsInput" type="number" min="0" max="100000" step="1" value="0" style="flex: 1 1 110px;" />
+                  <button type="button" class="btn btn-sm" id="spentDecOne">-1</button>
+                  <button type="button" class="btn btn-sm" id="spentIncOne">+1</button>
+                  <button type="button" class="btn btn-sm" id="spentIncFive">+5</button>
+                  <button type="button" class="btn btn-sm" id="spentClear">0に戻す</button>
+                </div>
+              </div>
+              <div class="field full">
+                <label for="handItemsInput">手持ち未消費アイテム数（任意）</label>
+                <input id="handItemsInput" type="number" min="0" max="100000" step="1" value="0" />
+              </div>
+            </div>
+
+            <div class="balance-grid" aria-label="収支内訳">
+              <div class="balance-cell">
+                <span>調達・手持ち合計</span>
+                <strong id="balSupply">0 個</strong>
+              </div>
+              <div class="balance-cell">
+                <span>差し引き基準残数</span>
+                <strong id="balBaseRemain">0 個</strong>
+              </div>
+              <div class="balance-cell">
+                <span>既受取の累計報酬</span>
+                <strong id="balClaimedBonus">0 個</strong>
+              </div>
+              <div class="balance-cell">
+                <span>累計報酬の追加還元</span>
+                <strong id="balAddedBonus">0 個</strong>
+              </div>
+              <div class="balance-cell accent">
+                <span>追加消費できる上限</span>
+                <strong id="balSpendLimit">0 個</strong>
+              </div>
+              <div class="balance-cell">
+                <span>最終累計消費数</span>
+                <strong id="balFinalTotal">0 個</strong>
+              </div>
+            </div>
+            <div id="deficitNotice" class="banner warn" style="display: none;"></div>
+            <div id="stageErrorBanner" class="banner warn" style="display: none;"></div>
+          </div>
+        </section>
+
+        <!-- 累計消費アイテム報酬 -->
+        <section class="card" aria-label="累計消費アイテム報酬一覧">
+          <div class="card-head">
+            <h2>3. 累計消費アイテム報酬</h2>
+            <span class="card-head-sub">最大合計 27 個</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap scroll-y" style="max-height: 280px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>累計消費の節目</th>
+                    <th>報酬個数</th>
+                    <th>達成状況</th>
+                  </tr>
+                </thead>
+                <tbody id="rewardTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右カラム -->
+      <div class="stack">
+        <!-- 行事任務・元宝商店・課金パック（3日固定） -->
+        <section class="card" aria-label="行事任務・元宝商店・課金パック設定">
+          <div class="card-head">
+            <h2>4. 行事任務・元宝商店・課金パック（全3日間）</h2>
+            <button type="button" class="btn btn-sm" id="clearPaidPacksBtn">課金選択を全解除</button>
+          </div>
+          <div class="card-body">
+            <div class="shop-subbox">
+              <div class="shop-subtitle">
+                <span>行事任務・元宝商店</span>
+                <span id="freeAndIngotTotalLabel" class="hint" style="margin: 0;">計 72 個</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>項目</th>
+                      <th>内容</th>
+                      <th>数量調整</th>
+                      <th>獲得個数</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>行事任務</strong></td>
+                      <td>12個 × 3日（最大36個）</td>
+                      <td>
+                        <div style="display: inline-flex; align-items: center; gap: 6px;">
+                          <button type="button" class="btn btn-sm" id="toggleTaskBtn">36個にする</button>
+                          <div class="stepper">
+                            <button type="button" id="taskDecBtn">-</button>
+                            <span id="taskQtyVal">36</span>
+                            <button type="button" id="taskIncBtn">+</button>
+                          </div>
+                        </div>
+                      </td>
+                      <td id="taskGainCell"><strong>36 個</strong></td>
+                    </tr>
+                    <tr>
+                      <td><strong>元宝商店</strong></td>
+                      <td>388元宝 / 4個（上限3回/日・最大9回）</td>
+                      <td>
+                        <div class="stepper">
+                          <button type="button" id="ingotDecBtn">-</button>
+                          <span id="ingotTimesVal">9/9</span>
+                          <button type="button" id="ingotIncBtn">+</button>
+                        </div>
+                      </td>
+                      <td id="ingotGainCell"><strong>36 個</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="shop-subbox">
+              <div class="shop-subtitle">
+                <span>毎日購入（1日目〜3日目の到達段階）</span>
+                <button type="button" class="btn btn-sm" id="copyDayOneToAllBtn">1日目の選択を全日に反映</button>
+              </div>
+              <div id="dailySelectorsContainer" class="day-tier-grid"></div>
+            </div>
+
+            <div class="shop-subbox">
+              <div class="shop-subtitle">
+                <span>超得パック（3日間の購入上限）</span>
+                <span id="superPackSubtotalLabel" class="hint" style="margin: 0;">小計 ¥0 / 0 個</span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>パック価格</th>
+                      <th>1回の個数</th>
+                      <th>1個あたり</th>
+                      <th>購入回数（上限）</th>
+                      <th>小計金額</th>
+                    </tr>
+                  </thead>
+                  <tbody id="superPackTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- パック別追加比較表 -->
+        <section class="card" aria-label="パック別追加比較表">
+          <div class="card-head">
+            <h2>5. パック別追加比較表</h2>
+            <span class="card-head-sub">現在の選択に1段階または1個追加した場合</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap scroll-y" style="max-height: 290px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>追加候補</th>
+                    <th>追加金額</th>
+                    <th>追加個数</th>
+                    <th>到達率</th>
+                    <th>上昇幅</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="packCompareBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 目標到達率の最安パック探索 -->
+        <section class="card" aria-label="目標到達率を満たす最安パック探索">
+          <div class="card-head">
+            <h2>6. 目標到達率を満たす最安パック探索</h2>
+            <span class="card-head-sub">3日間の上限内で追加金額最小の組み合わせ</span>
+          </div>
+          <div class="card-body">
+            <div class="explorer-bar">
+              <button type="button" class="btn btn-sm" data-preset-rate="50">50%</button>
+              <button type="button" class="btn btn-sm" data-preset-rate="80">80%</button>
+              <button type="button" class="btn btn-sm btn-celadon" data-preset-rate="90">90%</button>
+              <button type="button" class="btn btn-sm" data-preset-rate="95">95%</button>
+              <button type="button" class="btn btn-sm" data-preset-rate="99">99%</button>
+              <label for="targetRateInput" style="margin-left: 4px;">任意目標（%）</label>
+              <input id="targetRateInput" class="inline-input" type="number" min="0.1" max="100" step="0.5" value="90" />
+              <button type="button" class="btn btn-sm btn-celadon" id="searchCheapestBtn">探索する</button>
+            </div>
+            <div id="optimizerResultBox" class="explorer-result"></div>
+          </div>
+        </section>
+
+        <!-- 確率分布グラフ -->
+        <section class="card" aria-label="追加消費アイテム数の確率分布グラフ">
+          <div class="card-head">
+            <h2>7. 確率分布グラフ</h2>
+            <div class="seg-row" role="tablist" aria-label="グラフ表示形式">
+              <button type="button" class="seg-btn active" id="chartModePmf">確率分布</button>
+              <button type="button" class="seg-btn" id="chartModeCdf">累積到達率</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="hint">
+              朱色の縦破線は追加消費できる上限の位置です。棒や点をクリックすると詳細値を表示します。
+            </p>
+            <div class="chart-shell">
+              <svg id="distributionSvg" class="chart-svg" viewBox="0 0 740 252" role="img" aria-label="追加消費アイテム数の確率分布グラフ"></svg>
+            </div>
+            <div id="inspectorBar" class="inspector"></div>
+          </div>
+        </section>
+
+        <!-- 各段の内訳表 -->
+        <section class="card" aria-label="各段の内訳表">
+          <div class="card-head">
+            <h2>8. 各段の内訳表</h2>
+            <span id="layerSummarySub" class="card-head-sub">-</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>段</th>
+                    <th>名称</th>
+                    <th>1回消費</th>
+                    <th>現在盤面の残り未開封</th>
+                    <th>完全周回の回数</th>
+                    <th>期待消費個数</th>
+                  </tr>
+                </thead>
+                <tbody id="layerBreakdownBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 消費個数ごとの確率一覧表 -->
+        <section class="card" aria-label="消費個数ごとの確率一覧表">
+          <div class="card-head">
+            <h2>9. 消費個数ごとの確率一覧表</h2>
+            <button type="button" class="btn btn-sm" id="copyCsvBtn">CSVコピー</button>
+          </div>
+          <div class="card-body">
+            <div class="btn-row" style="align-items: center;">
+              <input id="rangeFilterInput" type="text" placeholder="範囲で絞り込み（例：20 または 15-35）" style="max-width: 240px; min-height: 32px;" />
+              <select id="minProbSelect" style="width: auto; min-height: 32px;">
+                <option value="0">すべて表示</option>
+                <option value="0.001">出現率 0.1% 以上</option>
+                <option value="0.01">出現率 1% 以上</option>
+              </select>
+              <span id="tableCountLabel" class="hint" style="margin: 0;"></span>
+            </div>
+            <div class="table-wrap scroll-y">
+              <table>
+                <thead>
+                  <tr>
+                    <th>追加消費個数</th>
+                    <th>出現率</th>
+                    <th>累積到達率</th>
+                    <th>超過率</th>
+                  </tr>
+                </thead>
+                <tbody id="probTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===================================================================
+         1. マスターデータ（3日間固定・消費倍率1倍固定）
+         =================================================================== */
+      const FIXED_DAYS = 3;
+
+      // 画面表示は上から冬雪（6段目）〜下から古村（1段目）
+      const BOARD_ROWS = [
+        { floor: 6, label: "冬雪", cellCount: 1, itemCost: 3 },
+        { floor: 5, label: "雲海", cellCount: 2, itemCost: 2 },
+        { floor: 4, label: "奇岩", cellCount: 3, itemCost: 2 },
+        { floor: 3, label: "奇松", cellCount: 4, itemCost: 2 },
+        { floor: 2, label: "温泉", cellCount: 5, itemCost: 1 },
+        { floor: 1, label: "古村", cellCount: 6, itemCost: 1 }
+      ];
+
+      const REWARD_STEPS = [
+        { milestone: 10, bonus: 2 },
+        { milestone: 20, bonus: 2 },
+        { milestone: 35, bonus: 2 },
+        { milestone: 50, bonus: 2 },
+        { milestone: 65, bonus: 3 },
+        { milestone: 80, bonus: 3 },
+        { milestone: 100, bonus: 3 },
+        { milestone: 130, bonus: 5 },
+        { milestone: 160, bonus: 5 }
+      ];
+
+      const DAILY_PACK_LEVELS = [
+        { vipLabel: "vip 6", totalQty: 4, totalYen: 160 },
+        { vipLabel: "vip 30", totalQty: 8, totalYen: 640 },
+        { vipLabel: "vip 98", totalQty: 16, totalYen: 1920 },
+        { vipLabel: "vip 198", totalQty: 27, totalYen: 3840 },
+        { vipLabel: "vip 324", totalQty: 43, totalYen: 6240 },
+        { vipLabel: "vip 540", totalQty: 73, totalYen: 10080 },
+        { vipLabel: "vip 1000", totalQty: 158, totalYen: 18400 },
+        { vipLabel: "vip 2000", totalQty: 258, totalYen: 36800 },
+        { vipLabel: "vip 3000", totalQty: 358, totalYen: 55400 },
+        { vipLabel: "vip 4000", totalQty: 458, totalYen: 73280 }
+      ];
+
+      const SUPER_PACK_LIST = [
+        { priceYen: 160, itemQty: 3, maxCount: 3 },
+        { priceYen: 800, itemQty: 9, maxCount: 3 },
+        { priceYen: 1600, itemQty: 15, maxCount: 3 },
+        { priceYen: 4800, itemQty: 32, maxCount: 3 },
+        { priceYen: 8000, itemQty: 46, maxCount: 6 },
+        { priceYen: 15800, itemQty: 87, maxCount: 6 }
+      ];
+
+      const MAX_EXACT_FULL_STAGES = 18;
+      const MAX_FLOAT_FULL_STAGES = 160;
+
+      /* ===================================================================
+         2. 状態管理
+         =================================================================== */
+      const appState = {
+        openedGrid: BOARD_ROWS.map((row) => Array(row.cellCount).fill(false)),
+        currentStage: 1,
+        targetStage: 3,
+        spentItems: 0,
+        handItems: 0,
+        taskItems: 36,
+        ingotTimes: 9,
+        dailySelections: [-1, -1, -1],
+        superSelections: SUPER_PACK_LIST.map(() => 0),
+        chartMode: "pmf",
+        inspectedSpend: null,
+        rangeFilterText: "",
+        minProbThreshold: 0,
+        targetReachPercent: 90,
+        latestDistribution: null
+      };
+
+      /* ===================================================================
+         3. 盤面操作と整合性維持
+         =================================================================== */
+      function getUnopenedCountsByRow(openedGrid) {
+        return BOARD_ROWS.map((_, rowIndex) => {
+          const row = openedGrid[rowIndex];
+          if (row[0]) return 0;
+          let unopened = 0;
+          for (let col = 0; col < row.length; col++) {
+            if (!row[col]) unopened++;
+          }
+          return unopened;
+        });
+      }
+
+      function toggleBoardCell(rowIndex, colIndex) {
+        const row = appState.openedGrid[rowIndex];
+        const currentlyOpened = row[colIndex];
+
+        if (!currentlyOpened) {
+          if (colIndex === 0) {
+            row.fill(true);
+          } else {
+            row[colIndex] = true;
+          }
+          // 下の段は突破済みとして全開放
+          for (let lower = rowIndex + 1; lower < BOARD_ROWS.length; lower++) {
+            appState.openedGrid[lower].fill(true);
+          }
+          // 当たり未開放のままなら上の段は未開放に戻す
+          if (!row[0]) {
+            for (let upper = 0; upper < rowIndex; upper++) {
+              appState.openedGrid[upper].fill(false);
+            }
+          }
+        } else {
+          row[colIndex] = false;
+          if (row[0]) row[0] = false;
+          for (let upper = 0; upper < rowIndex; upper++) {
+            appState.openedGrid[upper].fill(false);
+          }
+        }
+        renderAll();
+      }
+
+      /* ===================================================================
+         4. 累計消費報酬と追加消費上限（単調不動点反復）
+         =================================================================== */
+      function sumCumulativeBonus(totalSpent) {
+        let total = 0;
+        for (let i = 0; i < REWARD_STEPS.length; i++) {
+          if (totalSpent >= REWARD_STEPS[i].milestone) {
+            total += REWARD_STEPS[i].bonus;
+          }
+        }
+        return total;
+      }
+
+      function calculateSpendBalance(spentItems, grossSupply) {
+        const rawDifference = grossSupply - spentItems;
+        const baseRemain = Math.max(0, rawDifference);
+        const claimedBonus = sumCumulativeBonus(spentItems);
+
+        let extraSpend = baseRemain;
+        for (let step = 0; step < 160; step++) {
+          const futureBonus = sumCumulativeBonus(spentItems + extraSpend) - claimedBonus;
+          const candidate = baseRemain + futureBonus;
+          if (candidate === extraSpend) break;
+          extraSpend = candidate;
+        }
+
+        const additionalSpendLimit = Math.max(0, extraSpend);
+        const finalCumulativeSpent = spentItems + additionalSpendLimit;
+        const addedBonus = sumCumulativeBonus(finalCumulativeSpent) - claimedBonus;
+
+        return {
+          spentItems,
+          grossSupply,
+          rawDifference,
+          baseRemain,
+          claimedBonus,
+          addedBonus,
+          additionalSpendLimit,
+          finalCumulativeSpent,
+          shortage: rawDifference < 0 ? -rawDifference : 0
+        };
+      }
+
+      /* ===================================================================
+         5. 離散畳み込みDP（完全厳密分数 / 倍精度浮動小数点）
+         =================================================================== */
+      function computeGcd(first, second) {
+        let left = first < 0n ? -first : first;
+        let right = second < 0n ? -second : second;
+        while (right !== 0n) {
+          const remainder = left % right;
+          left = right;
+          right = remainder;
+        }
+        return left;
+      }
+
+      function convolveExactLayer(current, choiceCount, costPerPick) {
+        if (choiceCount <= 0) return current;
+        const nextMin = current.minSpend + costPerPick;
+        const nextSize = current.weights.length + (choiceCount - 1) * costPerPick;
+        const nextWeights = new Array(nextSize).fill(0n);
+
+        for (let idx = 0; idx < current.weights.length; idx++) {
+          const weight = current.weights[idx];
+          if (weight === 0n) continue;
+          for (let pick = 1; pick <= choiceCount; pick++) {
+            nextWeights[idx + (pick - 1) * costPerPick] += weight;
+          }
+        }
+
+        const nextDenominator = current.denominator * BigInt(choiceCount);
+        let divisor = nextDenominator;
+        for (let idx = 0; idx < nextWeights.length; idx++) {
+          if (nextWeights[idx] !== 0n) {
+            divisor = computeGcd(divisor, nextWeights[idx]);
+            if (divisor === 1n) break;
+          }
+        }
+        if (divisor > 1n) {
+          for (let idx = 0; idx < nextWeights.length; idx++) {
+            nextWeights[idx] /= divisor;
+          }
+          return {
+            minSpend: nextMin,
+            weights: nextWeights,
+            denominator: nextDenominator / divisor
+          };
+        }
+        return {
+          minSpend: nextMin,
+          weights: nextWeights,
+          denominator: nextDenominator
+        };
+      }
+
+      function convolveFloatLayer(current, choiceCount, costPerPick) {
+        if (choiceCount <= 0) return current;
+        const nextMin = current.minSpend + costPerPick;
+        const nextSize = current.probs.length + (choiceCount - 1) * costPerPick;
+        const nextProbs = new Float64Array(nextSize);
+        const unitShare = 1 / choiceCount;
+
+        for (let idx = 0; idx < current.probs.length; idx++) {
+          const prob = current.probs[idx];
+          if (prob === 0) continue;
+          const share = prob * unitShare;
+          for (let pick = 1; pick <= choiceCount; pick++) {
+            nextProbs[idx + (pick - 1) * costPerPick] += share;
+          }
+        }
+        return { minSpend: nextMin, probs: nextProbs };
+      }
+
+      function ratioToFloat(numerator, denominator) {
+        if (numerator === 0n) return 0;
+        if (numerator === denominator) return 1;
+        const precision = 1000000000000000n;
+        return Number((numerator * precision) / denominator) / 1e15;
+      }
+
+      function formatReducedRatio(numerator, denominator) {
+        if (numerator === 0n) return "0 / 1";
+        const divisor = computeGcd(numerator, denominator);
+        const topText = (numerator / divisor).toString();
+        const bottomText = (denominator / divisor).toString();
+        if (topText.length > 44 || bottomText.length > 44) {
+          return `${topText.slice(0, 20)}…（${topText.length}桁） / ${bottomText.slice(0, 20)}…（${bottomText.length}桁）`;
+        }
+        return `${topText} / ${bottomText}`;
+      }
+
+      function computeSpendDistribution() {
+        const startStage = Math.max(0, Math.floor(Number(appState.currentStage) || 0));
+        const endStage = Math.max(startStage, Math.floor(Number(appState.targetStage) || startStage));
+        const fullStageCount = endStage - startStage;
+
+        if (fullStageCount > MAX_FLOAT_FULL_STAGES) {
+          return {
+            errorMessage: `追加する完全ステージ数は ${MAX_FLOAT_FULL_STAGES} 周以下で指定してください。`
+          };
+        }
+
+        const rowUnopened = getUnopenedCountsByRow(appState.openedGrid);
+        const layerSteps = [];
+
+        for (let rowIndex = BOARD_ROWS.length - 1; rowIndex >= 0; rowIndex--) {
+          if (rowUnopened[rowIndex] > 0) {
+            layerSteps.push({
+              choiceCount: rowUnopened[rowIndex],
+              costPerPick: BOARD_ROWS[rowIndex].itemCost
+            });
+          }
+        }
+
+        for (let loop = 0; loop < fullStageCount; loop++) {
+          for (let rowIndex = BOARD_ROWS.length - 1; rowIndex >= 0; rowIndex--) {
+            layerSteps.push({
+              choiceCount: BOARD_ROWS[rowIndex].cellCount,
+              costPerPick: BOARD_ROWS[rowIndex].itemCost
+            });
+          }
+        }
+
+        const isExact = fullStageCount <= MAX_EXACT_FULL_STAGES;
+        const items = [];
+        let exactDenominator = null;
+
+        if (isExact) {
+          let stateDist = { minSpend: 0, weights: [1n], denominator: 1n };
+          for (let idx = 0; idx < layerSteps.length; idx++) {
+            stateDist = convolveExactLayer(
+              stateDist,
+              layerSteps[idx].choiceCount,
+              layerSteps[idx].costPerPick
+            );
+          }
+          exactDenominator = stateDist.denominator;
+          let runningWeight = 0n;
+          for (let idx = 0; idx < stateDist.weights.length; idx++) {
+            const weight = stateDist.weights[idx];
+            if (weight === 0n) continue;
+            runningWeight += weight;
+            items.push({
+              spend: stateDist.minSpend + idx,
+              prob: ratioToFloat(weight, stateDist.denominator),
+              cumulativeProb: ratioToFloat(runningWeight, stateDist.denominator),
+              exceedProb: ratioToFloat(stateDist.denominator - runningWeight, stateDist.denominator),
+              exactWeight: weight,
+              exactCumulative: runningWeight
+            });
+          }
+        } else {
+          let stateDist = { minSpend: 0, probs: Float64Array.from([1]) };
+          for (let idx = 0; idx < layerSteps.length; idx++) {
+            stateDist = convolveFloatLayer(
+              stateDist,
+              layerSteps[idx].choiceCount,
+              layerSteps[idx].costPerPick
+            );
+          }
+          let runningProb = 0;
+          for (let idx = 0; idx < stateDist.probs.length; idx++) {
+            const prob = stateDist.probs[idx];
+            if (prob <= 0) continue;
+            runningProb = Math.min(1, runningProb + prob);
+            items.push({
+              spend: stateDist.minSpend + idx,
+              prob,
+              cumulativeProb: runningProb,
+              exceedProb: Math.max(0, 1 - runningProb),
+              exactWeight: null,
+              exactCumulative: null
+            });
+          }
+        }
+
+        let expectedSpend = 0;
+        for (let idx = 0; idx < layerSteps.length; idx++) {
+          expectedSpend += layerSteps[idx].costPerPick * ((layerSteps[idx].choiceCount + 1) / 2);
+        }
+
+        const minSpend = items.length > 0 ? items[0].spend : 0;
+        const maxSpend = items.length > 0 ? items[items.length - 1].spend : 0;
+        const medianItem = items.find((entry) => entry.cumulativeProb >= 0.5) || items[items.length - 1];
+
+        return {
+          errorMessage: null,
+          isExact,
+          exactDenominator,
+          items,
+          rowUnopened,
+          fullStageCount,
+          expectedSpend,
+          medianSpend: medianItem ? medianItem.spend : 0,
+          minSpend,
+          maxSpend
+        };
+      }
+
+      function findReachProbability(distribution, spendLimit) {
+        if (!distribution || distribution.errorMessage) {
+          return { probability: 0, matchedItem: null };
+        }
+        if (distribution.items.length === 0) {
+          return { probability: 1, matchedItem: null };
+        }
+        let matched = null;
+        for (let idx = 0; idx < distribution.items.length; idx++) {
+          if (distribution.items[idx].spend <= spendLimit) {
+            matched = distribution.items[idx];
+          } else {
+            break;
+          }
+        }
+        return {
+          probability: matched ? matched.cumulativeProb : 0,
+          matchedItem: matched
+        };
+      }
+
+      /* ===================================================================
+         6. 調達・課金集計
+         =================================================================== */
+      function calculateSupplyTotals() {
+        const taskQty = Math.min(36, Math.max(0, Math.floor(Number(appState.taskItems) || 0)));
+        const ingotTimes = Math.min(9, Math.max(0, Math.floor(Number(appState.ingotTimes) || 0)));
+        const ingotQty = ingotTimes * 4;
+        const ingotCost = ingotTimes * 388;
+
+        let dailyQty = 0;
+        let dailyYen = 0;
+        for (let dayIndex = 0; dayIndex < FIXED_DAYS; dayIndex++) {
+          const levelIndex = appState.dailySelections[dayIndex];
+          if (levelIndex >= 0 && levelIndex < DAILY_PACK_LEVELS.length) {
+            dailyQty += DAILY_PACK_LEVELS[levelIndex].totalQty;
+            dailyYen += DAILY_PACK_LEVELS[levelIndex].totalYen;
+          }
+        }
+
+        let superQty = 0;
+        let superYen = 0;
+        SUPER_PACK_LIST.forEach((pack, packIndex) => {
+          const count = Math.min(pack.maxCount, Math.max(0, appState.superSelections[packIndex]));
+          superQty += count * pack.itemQty;
+          superYen += count * pack.priceYen;
+        });
+
+        const handItems = Math.max(0, Math.floor(Number(appState.handItems) || 0));
+        const grossSupply = taskQty + ingotQty + dailyQty + superQty + handItems;
+        const totalYen = dailyYen + superYen;
+
+        return {
+          taskQty,
+          ingotTimes,
+          ingotQty,
+          ingotCost,
+          dailyQty,
+          dailyYen,
+          superQty,
+          superYen,
+          handItems,
+          grossSupply,
+          totalYen
+        };
+      }
+
+      /* ===================================================================
+         7. 表示フォーマット
+         =================================================================== */
+      function formatPercent(prob, decimals = 3) {
+        return `${(prob * 100).toFixed(decimals)}%`;
+      }
+
+      function formatCurrency(amount) {
+        return `¥${Math.round(amount).toLocaleString("ja-JP")}`;
+      }
+
+      let activeToastTimer = null;
+      function showNotification(message) {
+        const element = document.getElementById("toast");
+        element.textContent = message;
+        element.classList.add("show");
+        if (activeToastTimer) clearTimeout(activeToastTimer);
+        activeToastTimer = setTimeout(() => element.classList.remove("show"), 2200);
+      }
+
+      /* ===================================================================
+         8. 画面描画
+         =================================================================== */
+      function renderPyramidBoard() {
+        const container = document.getElementById("pyramidContainer");
+        container.innerHTML = "";
+        const rowUnopened = getUnopenedCountsByRow(appState.openedGrid);
+
+        let activeRowIndex = -1;
+        for (let idx = BOARD_ROWS.length - 1; idx >= 0; idx--) {
+          if (rowUnopened[idx] > 0) {
+            activeRowIndex = idx;
+            break;
+          }
+        }
+
+        BOARD_ROWS.forEach((rowMeta, rowIndex) => {
+          const rowLine = document.createElement("div");
+          rowLine.className = "pyramid-row";
+
+          const caption = document.createElement("div");
+          caption.className = "row-info";
+          caption.innerHTML = `
+            <span class="row-title">${rowMeta.floor}段目 ${rowMeta.label}</span>
+            <span class="row-sub">消費 ${rowMeta.itemCost}個</span>
+          `;
+
+          const cellGroup = document.createElement("div");
+          cellGroup.className = "row-cells";
+
+          for (let col = 0; col < rowMeta.cellCount; col++) {
+            const opened = appState.openedGrid[rowIndex][col];
+            const isWinningCell = col === 0;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cell-btn";
+            if (isWinningCell) button.classList.add("is-left");
+            if (opened) button.classList.add("is-opened");
+            if (rowIndex === activeRowIndex) button.classList.add("is-active-row");
+            button.innerHTML = `<span>${opened ? "済" : col + 1}</span>${isWinningCell ? '<span class="cell-tag">当</span>' : ""}`;
+            button.addEventListener("click", () => toggleBoardCell(rowIndex, col));
+            cellGroup.appendChild(button);
+          }
+
+          rowLine.appendChild(caption);
+          rowLine.appendChild(cellGroup);
+          container.appendChild(rowLine);
+        });
+
+        const banner = document.getElementById("boardStatusBanner");
+        if (activeRowIndex === -1) {
+          banner.textContent = "冬雪まで開放済みです。現在ステージの残り消費は 0 個です。";
+        } else {
+          const activeMeta = BOARD_ROWS[activeRowIndex];
+          banner.textContent = `現在の攻略段：${activeMeta.floor}段目（${activeMeta.label}）／ 未開放 ${rowUnopened[activeRowIndex]} マス`;
+        }
+      }
+
+      function renderRewardTable(balance) {
+        const body = document.getElementById("rewardTableBody");
+        body.innerHTML = REWARD_STEPS.map((step) => {
+          let badgeHtml = '<span class="badge miss">未達成</span>';
+          if (balance.spentItems >= step.milestone) {
+            badgeHtml = '<span class="badge done">受取済み</span>';
+          } else if (balance.finalCumulativeSpent >= step.milestone) {
+            badgeHtml = '<span class="badge chain">追加還元対象</span>';
+          }
+          return `
+            <tr>
+              <td>${step.milestone} 個</td>
+              <td>+${step.bonus} 個</td>
+              <td>${badgeHtml}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      function renderShopSection(supply) {
+        document.getElementById("taskQtyVal").textContent = String(supply.taskQty);
+        document.getElementById("taskGainCell").innerHTML = `<strong>${supply.taskQty} 個</strong>`;
+        document.getElementById("toggleTaskBtn").textContent = supply.taskQty === 36 ? "0個にする" : "36個にする";
+
+        document.getElementById("ingotTimesVal").textContent = `${supply.ingotTimes}/9`;
+        document.getElementById("ingotGainCell").innerHTML = `<strong>${supply.ingotQty} 個</strong>`;
+
+        document.getElementById("freeAndIngotTotalLabel").textContent =
+          `計 ${supply.taskQty + supply.ingotQty} 個（元宝 ${supply.ingotCost.toLocaleString("ja-JP")}）`;
+
+        const dailyContainer = document.getElementById("dailySelectorsContainer");
+        dailyContainer.innerHTML = "";
+        for (let dayIndex = 0; dayIndex < FIXED_DAYS; dayIndex++) {
+          const wrapper = document.createElement("div");
+          wrapper.className = "field";
+          const options = ['<option value="-1">未購入</option>']
+            .concat(
+              DAILY_PACK_LEVELS.map((level, levelIndex) => {
+                const selectedAttr = appState.dailySelections[dayIndex] === levelIndex ? " selected" : "";
+                return `<option value="${levelIndex}"${selectedAttr}>${level.vipLabel}: 合算${level.totalQty}個 ${formatCurrency(level.totalYen)}</option>`;
+              })
+            )
+            .join("");
+          wrapper.innerHTML = `<label for="dailyDaySelect${dayIndex}">${dayIndex + 1}日目</label><select id="dailyDaySelect${dayIndex}">${options}</select>`;
+          wrapper.querySelector("select").addEventListener("change", (event) => {
+            appState.dailySelections[dayIndex] = Number(event.target.value);
+            renderAll();
+          });
+          dailyContainer.appendChild(wrapper);
+        }
+
+        document.getElementById("superPackSubtotalLabel").textContent =
+          `小計 ${formatCurrency(supply.superYen)} / ${supply.superQty} 個`;
+
+        const superBody = document.getElementById("superPackTableBody");
+        superBody.innerHTML = SUPER_PACK_LIST.map((pack, packIndex) => {
+          const selectedCount = appState.superSelections[packIndex];
+          const unitPrice = (pack.priceYen / pack.itemQty).toFixed(1);
+          return `
+            <tr class="${selectedCount > 0 ? "is-selected" : ""}">
+              <td><strong>${formatCurrency(pack.priceYen)}</strong></td>
+              <td>${pack.itemQty} 個</td>
+              <td>¥${unitPrice}</td>
+              <td>
+                <div class="stepper">
+                  <button type="button" class="super-dec" data-pack="${packIndex}">-</button>
+                  <span>${selectedCount}/${pack.maxCount}</span>
+                  <button type="button" class="super-inc" data-pack="${packIndex}">+</button>
+                </div>
+              </td>
+              <td>${formatCurrency(selectedCount * pack.priceYen)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        superBody.querySelectorAll(".super-dec").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            const index = Number(event.target.dataset.pack);
+            appState.superSelections[index] = Math.max(0, appState.superSelections[index] - 1);
+            renderAll();
+          });
+        });
+        superBody.querySelectorAll(".super-inc").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            const index = Number(event.target.dataset.pack);
+            const maxAllowed = SUPER_PACK_LIST[index].maxCount;
+            appState.superSelections[index] = Math.min(maxAllowed, appState.superSelections[index] + 1);
+            renderAll();
+          });
+        });
+      }
+
+      function renderSummaryAndBalance(distribution, supply, balance, reachResult) {
+        const startStage = Math.max(0, Math.floor(Number(appState.currentStage) || 0));
+        const endStage = Math.max(startStage, Math.floor(Number(appState.targetStage) || startStage));
+        const loopCount = endStage - startStage;
+
+        document.getElementById("stageGoalTitle").textContent =
+          `ステージ ${endStage} をクリア（ステージ ${endStage} の頂上クリアまで）`;
+        document.getElementById("stageGoalDesc").textContent =
+          `ステージ ${startStage} 残り分（冬雪クリアまで） ＋ 完全ステージ ${loopCount} 周`;
+
+        document.getElementById("balSupply").textContent = `${supply.grossSupply} 個`;
+        document.getElementById("balBaseRemain").textContent = `${balance.baseRemain} 個`;
+        document.getElementById("balClaimedBonus").textContent = `${balance.claimedBonus} 個`;
+        document.getElementById("balAddedBonus").textContent = `+${balance.addedBonus} 個`;
+        document.getElementById("balSpendLimit").textContent = `${balance.additionalSpendLimit} 個`;
+        document.getElementById("balFinalTotal").textContent = `${balance.finalCumulativeSpent} 個`;
+
+        const deficitNotice = document.getElementById("deficitNotice");
+        if (balance.shortage > 0) {
+          deficitNotice.style.display = "block";
+          deficitNotice.textContent = `既消費アイテム数が調達・手持ち合計を ${balance.shortage} 個上回っています。`;
+        } else {
+          deficitNotice.style.display = "none";
+        }
+
+        const stageError = document.getElementById("stageErrorBanner");
+        if (distribution.errorMessage) {
+          stageError.style.display = "block";
+          stageError.textContent = distribution.errorMessage;
+          return;
+        }
+        stageError.style.display = "none";
+
+        document.getElementById("calcModeBadge").textContent =
+          distribution.isExact ? "完全厳密分数計算" : "倍精度浮動小数点計算";
+        document.getElementById("scoreMemoBadge").textContent =
+          `遊覧得点目安：${(balance.additionalSpendLimit * 10).toLocaleString("ja-JP")}点`;
+
+        document.getElementById("kpiReachProb").textContent = formatPercent(reachResult.probability, 3);
+        document.getElementById("kpiReachSub").textContent =
+          distribution.isExact && reachResult.matchedItem
+            ? `厳密分数：${formatReducedRatio(reachResult.matchedItem.exactCumulative, distribution.exactDenominator)}`
+            : `追加消費上限 ${balance.additionalSpendLimit} 個以内でクリア`;
+
+        document.getElementById("kpiTotalYen").textContent = formatCurrency(supply.totalYen);
+        document.getElementById("kpiTotalIngot").textContent =
+          `消費元宝：${supply.ingotCost.toLocaleString("ja-JP")} 元宝（毎日 ${formatCurrency(supply.dailyYen)} / 超得 ${formatCurrency(supply.superYen)}）`;
+
+        document.getElementById("kpiSpendLimit").textContent = `${balance.additionalSpendLimit} 個`;
+        document.getElementById("kpiSpendSub").textContent =
+          `累計報酬の追加還元：+${balance.addedBonus} 個`;
+
+        document.getElementById("kpiExpected").textContent = `${distribution.expectedSpend.toFixed(2)} 個`;
+        document.getElementById("kpiRange").textContent =
+          `中央値 ${distribution.medianSpend} 個 ／ 最小 ${distribution.minSpend} 〜 最大 ${distribution.maxSpend} 個`;
+      }
+
+      function renderPackComparisonTable(distribution, supply, balance, reachResult) {
+        const body = document.getElementById("packCompareBody");
+        if (distribution.errorMessage) {
+          body.innerHTML = "";
+          return;
+        }
+
+        const candidateList = [];
+
+        for (let dayIndex = 0; dayIndex < FIXED_DAYS; dayIndex++) {
+          const currentLevel = appState.dailySelections[dayIndex];
+          if (currentLevel + 1 < DAILY_PACK_LEVELS.length) {
+            const nextLevel = DAILY_PACK_LEVELS[currentLevel + 1];
+            const prevYen = currentLevel >= 0 ? DAILY_PACK_LEVELS[currentLevel].totalYen : 0;
+            const prevQty = currentLevel >= 0 ? DAILY_PACK_LEVELS[currentLevel].totalQty : 0;
+            candidateList.push({
+              title: `毎日購入 ${dayIndex + 1}日目（${nextLevel.vipLabel}）`,
+              addYen: nextLevel.totalYen - prevYen,
+              addQty: nextLevel.totalQty - prevQty,
+              applySelection: () => {
+                appState.dailySelections[dayIndex] = currentLevel + 1;
+              }
+            });
+          }
+        }
+
+        SUPER_PACK_LIST.forEach((pack, packIndex) => {
+          if (appState.superSelections[packIndex] < pack.maxCount) {
+            candidateList.push({
+              title: `超得パック ${formatCurrency(pack.priceYen)}（1個追加）`,
+              addYen: pack.priceYen,
+              addQty: pack.itemQty,
+              applySelection: () => {
+                appState.superSelections[packIndex] += 1;
+              }
+            });
+          }
+        });
+
+        if (candidateList.length === 0) {
+          body.innerHTML = `<tr><td colspan="6" style="text-align:center;">追加できる未購入パックはありません。</td></tr>`;
+          return;
+        }
+
+        body.innerHTML = candidateList
+          .map((candidate, index) => {
+            const nextBalance = calculateSpendBalance(
+              balance.spentItems,
+              supply.grossSupply + candidate.addQty
+            );
+            const nextProb = findReachProbability(
+              distribution,
+              nextBalance.additionalSpendLimit
+            ).probability;
+            const diffPoints = (nextProb - reachResult.probability) * 100;
+            return `
+              <tr>
+                <td><strong>${candidate.title}</strong></td>
+                <td>${formatCurrency(candidate.addYen)}</td>
+                <td>+${candidate.addQty} 個</td>
+                <td><strong>${formatPercent(nextProb, 2)}</strong></td>
+                <td class="delta-pos">+${diffPoints.toFixed(2)}%</td>
+                <td><button type="button" class="btn btn-sm btn-celadon add-candidate-btn" data-index="${index}">追加</button></td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        body.querySelectorAll(".add-candidate-btn").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            candidateList[Number(event.target.dataset.index)].applySelection();
+            renderAll();
+            showNotification("選択にパックを追加しました");
+          });
+        });
+      }
+
+      function renderCheapestSearch(distribution, supply, balance) {
+        const resultBox = document.getElementById("optimizerResultBox");
+        if (distribution.errorMessage) {
+          resultBox.textContent = "ステージ目標を正しく入力してください。";
+          return;
+        }
+
+        const targetRatio = Math.min(1, Math.max(0.001, (Number(appState.targetReachPercent) || 90) / 100));
+        const targetItem = distribution.items.find((entry) => entry.cumulativeProb >= targetRatio - 1e-12);
+        const requiredSpend = targetItem ? targetItem.spend : distribution.maxSpend;
+
+        if (balance.additionalSpendLimit >= requiredSpend) {
+          resultBox.innerHTML =
+            `現在の構成（追加金額 <strong>¥0</strong>）で目標到達率 <strong>${(targetRatio * 100).toFixed(1)}%</strong>（必要追加消費 ${requiredSpend} 個）を満たしています。`;
+          return;
+        }
+
+        let low = 1;
+        let high = Math.max(1, requiredSpend + balance.shortage);
+        while (
+          calculateSpendBalance(balance.spentItems, supply.grossSupply + high).additionalSpendLimit < requiredSpend &&
+          high < 200000
+        ) {
+          high *= 2;
+        }
+        while (low < high) {
+          const mid = Math.floor((low + high) / 2);
+          if (
+            calculateSpendBalance(balance.spentItems, supply.grossSupply + mid).additionalSpendLimit >= requiredSpend
+          ) {
+            high = mid;
+          } else {
+            low = mid + 1;
+          }
+        }
+        const requiredAddItems = low;
+
+        const choiceGroups = [];
+        for (let dayIndex = 0; dayIndex < FIXED_DAYS; dayIndex++) {
+          const currentLevel = appState.dailySelections[dayIndex];
+          const baseYen = currentLevel >= 0 ? DAILY_PACK_LEVELS[currentLevel].totalYen : 0;
+          const baseQty = currentLevel >= 0 ? DAILY_PACK_LEVELS[currentLevel].totalQty : 0;
+          const options = [{ addYen: 0, addQty: 0, label: null }];
+          for (let levelIndex = currentLevel + 1; levelIndex < DAILY_PACK_LEVELS.length; levelIndex++) {
+            const level = DAILY_PACK_LEVELS[levelIndex];
+            options.push({
+              addYen: level.totalYen - baseYen,
+              addQty: level.totalQty - baseQty,
+              dayIndex,
+              targetLevel: levelIndex,
+              label: `毎日購入${dayIndex + 1}日目（${level.vipLabel}）`
+            });
+          }
+          choiceGroups.push(options);
+        }
+
+        SUPER_PACK_LIST.forEach((pack, packIndex) => {
+          const remainingCount = pack.maxCount - appState.superSelections[packIndex];
+          if (remainingCount > 0) {
+            const options = [{ addYen: 0, addQty: 0, label: null }];
+            for (let addTimes = 1; addTimes <= remainingCount; addTimes++) {
+              options.push({
+                addYen: addTimes * pack.priceYen,
+                addQty: addTimes * pack.itemQty,
+                packIndex,
+                addTimes,
+                label: `超得パック${formatCurrency(pack.priceYen)}×${addTimes}`
+              });
+            }
+            choiceGroups.push(options);
+          }
+        });
+
+        const largeCost = 1e15;
+        let minCostTable = new Float64Array(requiredAddItems + 1).fill(largeCost);
+        let planTable = new Array(requiredAddItems + 1).fill(null);
+        minCostTable[0] = 0;
+        planTable[0] = [];
+
+        choiceGroups.forEach((groupOptions) => {
+          const nextCost = new Float64Array(requiredAddItems + 1).fill(largeCost);
+          const nextPlan = new Array(requiredAddItems + 1).fill(null);
+          for (let qty = 0; qty <= requiredAddItems; qty++) {
+            if (minCostTable[qty] >= largeCost) continue;
+            for (let optIdx = 0; optIdx < groupOptions.length; optIdx++) {
+              const option = groupOptions[optIdx];
+              const nextQty = Math.min(requiredAddItems, qty + option.addQty);
+              const candidateCost = minCostTable[qty] + option.addYen;
+              if (candidateCost < nextCost[nextQty]) {
+                nextCost[nextQty] = candidateCost;
+                nextPlan[nextQty] = option.label ? planTable[qty].concat([option]) : planTable[qty];
+              }
+            }
+          }
+          minCostTable = nextCost;
+          planTable = nextPlan;
+        });
+
+        if (minCostTable[requiredAddItems] >= largeCost || !planTable[requiredAddItems]) {
+          resultBox.innerHTML =
+            `3日間の購入上限内では目標到達率 <strong>${(targetRatio * 100).toFixed(1)}%</strong>（不足 ${requiredAddItems} 個）に届きません。`;
+          return;
+        }
+
+        const chosenOptions = planTable[requiredAddItems];
+        const summaryText = chosenOptions.map((item) => item.label).join(" ＋ ");
+        resultBox.innerHTML = `
+          <div>
+            目標到達率 <strong>${(targetRatio * 100).toFixed(1)}%</strong> の最安追加金額：
+            <strong class="delta-pos">${formatCurrency(minCostTable[requiredAddItems])}</strong>
+            （必要追加消費 ${requiredSpend} 個）
+          </div>
+          <div style="margin: 6px 0 8px;">内訳：${summaryText}</div>
+          <button type="button" class="btn btn-sm btn-celadon" id="applyCheapestBtn">この組み合わせを適用</button>
+        `;
+
+        document.getElementById("applyCheapestBtn").addEventListener("click", () => {
+          chosenOptions.forEach((option) => {
+            if (option.dayIndex !== undefined) {
+              appState.dailySelections[option.dayIndex] = option.targetLevel;
+            } else if (option.packIndex !== undefined) {
+              appState.superSelections[option.packIndex] += option.addTimes;
+            }
+          });
+          renderAll();
+          showNotification("最安の組み合わせを適用しました");
+        });
+      }
+
+      function renderDistributionGraph(distribution, balance) {
+        const svg = document.getElementById("distributionSvg");
+        const inspector = document.getElementById("inspectorBar");
+        const svgNs = "http://www.w3.org/2000/svg";
+        svg.innerHTML = "";
+
+        if (distribution.errorMessage || distribution.items.length === 0) {
+          inspector.innerHTML = "";
+          return;
+        }
+
+        const entries = distribution.items;
+        const width = 740;
+        const height = 252;
+        const pad = { top: 24, right: 20, bottom: 32, left: 52 };
+        const plotWidth = width - pad.left - pad.right;
+        const plotHeight = height - pad.top - pad.bottom;
+        const peakValue =
+          appState.chartMode === "pmf"
+            ? Math.max(...entries.map((entry) => entry.prob), 0.001) * 1.14
+            : 1.02;
+
+        const appendSvg = (tag, attrs) => {
+          const element = document.createElementNS(svgNs, tag);
+          for (const [key, val] of Object.entries(attrs)) {
+            element.setAttribute(key, String(val));
+          }
+          svg.appendChild(element);
+          return element;
+        };
+
+        for (let tick = 0; tick <= 4; tick++) {
+          const ratio = tick / 4;
+          const yPos = pad.top + plotHeight - ratio * plotHeight;
+          appendSvg("line", {
+            x1: pad.left,
+            x2: pad.left + plotWidth,
+            y1: yPos,
+            y2: yPos,
+            stroke: "var(--border)",
+            "stroke-dasharray": tick === 0 ? "none" : "3 3"
+          });
+          const label = appendSvg("text", {
+            x: pad.left - 7,
+            y: yPos + 4,
+            "text-anchor": "end",
+            "font-size": "10.5",
+            fill: "var(--ink-soft)"
+          });
+          label.textContent = `${(ratio * peakValue * 100).toFixed(appState.chartMode === "pmf" && peakValue < 0.1 ? 1 : 0)}%`;
+        }
+
+        const count = entries.length;
+        const slotWidth = plotWidth / count;
+        const barWidth = Math.max(2, Math.min(24, slotWidth * 0.78));
+
+        if (appState.chartMode === "pmf") {
+          entries.forEach((entry, idx) => {
+            const centerX = pad.left + (idx + 0.5) * slotWidth;
+            const barHeight = (entry.prob / peakValue) * plotHeight;
+            const isActive = entry.spend === appState.inspectedSpend;
+            appendSvg("rect", {
+              x: centerX - barWidth / 2,
+              y: pad.top + plotHeight - barHeight,
+              width: barWidth,
+              height: Math.max(1.5, barHeight),
+              rx: 2,
+              fill: isActive ? "var(--gold)" : "var(--celadon)",
+              opacity: entry.spend <= balance.additionalSpendLimit ? "0.93" : "0.36"
+            });
+            const clickArea = appendSvg("rect", {
+              x: pad.left + idx * slotWidth,
+              y: pad.top,
+              width: slotWidth,
+              height: plotHeight,
+              fill: "transparent",
+              style: "cursor:pointer;"
+            });
+            clickArea.addEventListener("click", () => {
+              appState.inspectedSpend = entry.spend;
+              renderDistributionGraph(distribution, balance);
+            });
+          });
+        } else {
+          const points = entries.map((entry, idx) => ({
+            posX: pad.left + (idx + 0.5) * slotWidth,
+            posY: pad.top + plotHeight - (entry.cumulativeProb / peakValue) * plotHeight,
+            entry
+          }));
+          const linePath = points
+            .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.posX.toFixed(1)},${pt.posY.toFixed(1)}`)
+            .join(" ");
+          const areaPath = `${linePath} L${points[points.length - 1].posX.toFixed(1)},${pad.top + plotHeight} L${points[0].posX.toFixed(1)},${pad.top + plotHeight} Z`;
+          appendSvg("path", { d: areaPath, fill: "var(--celadon-soft)" });
+          appendSvg("path", {
+            d: linePath,
+            fill: "none",
+            stroke: "var(--celadon)",
+            "stroke-width": "2.2"
+          });
+          points.forEach((pt, idx) => {
+            const clickArea = appendSvg("rect", {
+              x: pad.left + idx * slotWidth,
+              y: pad.top,
+              width: slotWidth,
+              height: plotHeight,
+              fill: "transparent",
+              style: "cursor:pointer;"
+            });
+            clickArea.addEventListener("click", () => {
+              appState.inspectedSpend = pt.entry.spend;
+              renderDistributionGraph(distribution, balance);
+            });
+          });
+        }
+
+        // 追加消費できる上限の縦マーカー線
+        const firstSpend = entries[0].spend;
+        const lastSpend = entries[entries.length - 1].spend;
+        const limitValue = balance.additionalSpendLimit;
+        if (limitValue >= firstSpend && limitValue <= lastSpend) {
+          const fraction = lastSpend === firstSpend ? 0.5 : (limitValue - firstSpend) / (lastSpend - firstSpend);
+          const markerX = pad.left + fraction * plotWidth;
+          appendSvg("line", {
+            x1: markerX,
+            x2: markerX,
+            y1: pad.top,
+            y2: pad.top + plotHeight,
+            stroke: "var(--vermilion)",
+            "stroke-width": "2",
+            "stroke-dasharray": "5 3"
+          });
+          const markerText = appendSvg("text", {
+            x: Math.min(pad.left + plotWidth - 4, Math.max(pad.left + 4, markerX)),
+            y: pad.top - 7,
+            "text-anchor": "middle",
+            "font-size": "10",
+            "font-weight": "700",
+            fill: "var(--vermilion)"
+          });
+          markerText.textContent = `上限 ${limitValue}個`;
+        }
+
+        const stepStride = Math.max(1, Math.ceil(count / 9));
+        entries.forEach((entry, idx) => {
+          if (idx % stepStride === 0 || idx === count - 1) {
+            const tickText = appendSvg("text", {
+              x: pad.left + (idx + 0.5) * slotWidth,
+              y: height - 9,
+              "text-anchor": "middle",
+              "font-size": "10.5",
+              fill: "var(--ink-soft)"
+            });
+            tickText.textContent = String(entry.spend);
+          }
+        });
+
+        const selected =
+          entries.find((entry) => entry.spend === appState.inspectedSpend) ||
+          entries.find((entry) => entry.spend === distribution.medianSpend) ||
+          entries[0];
+        appState.inspectedSpend = selected.spend;
+
+        inspector.innerHTML = `
+          <div><span class="kpi-label">追加消費個数</span><br/><strong>${selected.spend} 個</strong></div>
+          <div><span class="kpi-label">出現率</span><br/><strong>${formatPercent(selected.prob, 4)}</strong></div>
+          <div><span class="kpi-label">累積到達率</span><br/><strong>${formatPercent(selected.cumulativeProb, 4)}</strong></div>
+          <div><span class="kpi-label">超過率</span><br/><strong>${formatPercent(selected.exceedProb, 4)}</strong></div>
+          <div class="inspector-frac">${
+            distribution.isExact
+              ? `累積到達率の厳密分数（${selected.spend} 個以下）：${formatReducedRatio(selected.exactCumulative, distribution.exactDenominator)}`
+              : "倍精度浮動小数点による計算値"
+          }</div>
+        `;
+      }
+
+      function renderLayerBreakdown(distribution) {
+        const body = document.getElementById("layerBreakdownBody");
+        const sub = document.getElementById("layerSummarySub");
+        if (distribution.errorMessage) {
+          body.innerHTML = "";
+          sub.textContent = "-";
+          return;
+        }
+        sub.textContent = `期待合計 ${distribution.expectedSpend.toFixed(2)} 個`;
+
+        const ordered = [...BOARD_ROWS].reverse();
+        const unopenedReversed = [...distribution.rowUnopened].reverse();
+
+        body.innerHTML = ordered
+          .map((rowMeta, idx) => {
+            const currentUnopened = unopenedReversed[idx];
+            const currentExp =
+              currentUnopened > 0 ? rowMeta.itemCost * ((currentUnopened + 1) / 2) : 0;
+            const fullLoopExp =
+              distribution.fullStageCount * rowMeta.itemCost * ((rowMeta.cellCount + 1) / 2);
+            const rowExpected = currentExp + fullLoopExp;
+            return `
+              <tr>
+                <td>${rowMeta.floor}段目</td>
+                <td><strong>${rowMeta.label}</strong></td>
+                <td>${rowMeta.itemCost} 個</td>
+                <td>${currentUnopened} マス</td>
+                <td>${distribution.fullStageCount} 回</td>
+                <td>${rowExpected.toFixed(2)} 個</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      function getFilteredProbabilityRows(distribution) {
+        if (!distribution || distribution.errorMessage) return [];
+        const filterText = appState.rangeFilterText.trim();
+        let rangeLow = null;
+        let rangeHigh = null;
+        let exactSpend = null;
+
+        if (filterText) {
+          const matchedRange = filterText.match(/^(\d+)\s*[-〜~]\s*(\d+)$/);
+          if (matchedRange) {
+            rangeLow = Number(matchedRange[1]);
+            rangeHigh = Number(matchedRange[2]);
+          } else if (/^\d+$/.test(filterText)) {
+            exactSpend = Number(filterText);
+          }
+        }
+
+        return distribution.items.filter((entry) => {
+          if (entry.prob < appState.minProbThreshold) return false;
+          if (exactSpend !== null && entry.spend !== exactSpend) return false;
+          if (rangeLow !== null && (entry.spend < rangeLow || entry.spend > rangeHigh)) return false;
+          return true;
+        });
+      }
+
+      function renderProbabilityTable(distribution) {
+        const filteredRows = getFilteredProbabilityRows(distribution);
+        document.getElementById("tableCountLabel").textContent = `${filteredRows.length} 件表示`;
+        const body = document.getElementById("probTableBody");
+        body.innerHTML = filteredRows
+          .map(
+            (entry) => `
+          <tr class="${entry.spend === appState.inspectedSpend ? "is-selected" : ""}">
+            <td>${entry.spend} 個</td>
+            <td>${formatPercent(entry.prob, 4)}</td>
+            <td>${formatPercent(entry.cumulativeProb, 4)}</td>
+            <td>${formatPercent(entry.exceedProb, 4)}</td>
+          </tr>
+        `
+          )
+          .join("");
+      }
+
+      function renderAll() {
+        renderPyramidBoard();
+        const supply = calculateSupplyTotals();
+        const spentItems = Math.max(0, Math.floor(Number(appState.spentItems) || 0));
+        const balance = calculateSpendBalance(spentItems, supply.grossSupply);
+        const distribution = computeSpendDistribution();
+        appState.latestDistribution = distribution;
+        const reachResult = findReachProbability(distribution, balance.additionalSpendLimit);
+
+        renderRewardTable(balance);
+        renderShopSection(supply);
+        renderSummaryAndBalance(distribution, supply, balance, reachResult);
+        renderPackComparisonTable(distribution, supply, balance, reachResult);
+        renderCheapestSearch(distribution, supply, balance);
+        renderDistributionGraph(distribution, balance);
+        renderLayerBreakdown(distribution);
+        renderProbabilityTable(distribution);
+      }
+
+      /* ===================================================================
+         9. イベント登録
+         =================================================================== */
+      function bindEvents() {
+        document.getElementById("resetBoardBtn").addEventListener("click", () => {
+          appState.openedGrid = BOARD_ROWS.map((row) => Array(row.cellCount).fill(false));
+          renderAll();
+        });
+
+        document.getElementById("currentStageInput").addEventListener("input", (event) => {
+          const startStage = Math.max(0, Math.floor(Number(event.target.value) || 0));
+          appState.currentStage = startStage;
+          const targetInput = document.getElementById("targetStageInput");
+          targetInput.min = String(startStage);
+          if (appState.targetStage < startStage) {
+            appState.targetStage = startStage;
+            targetInput.value = String(startStage);
+          }
+          renderAll();
+        });
+
+        document.getElementById("targetStageInput").addEventListener("input", (event) => {
+          const startStage = Math.max(0, Math.floor(Number(appState.currentStage) || 0));
+          const parsedTarget = Math.floor(Number(event.target.value) || startStage);
+          const validTarget = Math.max(startStage, parsedTarget);
+          appState.targetStage = validTarget;
+          event.target.min = String(startStage);
+          if (parsedTarget < startStage) {
+            event.target.value = String(startStage);
+          }
+          renderAll();
+        });
+
+        const updateSpentItems = (nextValue) => {
+          const clamped = Math.max(0, Math.floor(Number(nextValue) || 0));
+          appState.spentItems = clamped;
+          document.getElementById("spentItemsInput").value = String(clamped);
+          renderAll();
+        };
+        document.getElementById("spentItemsInput").addEventListener("input", (event) => {
+          appState.spentItems = Math.max(0, Math.floor(Number(event.target.value) || 0));
+          renderAll();
+        });
+        document.getElementById("spentDecOne").addEventListener("click", () => {
+          updateSpentItems(appState.spentItems - 1);
+        });
+        document.getElementById("spentIncOne").addEventListener("click", () => {
+          updateSpentItems(appState.spentItems + 1);
+        });
+        document.getElementById("spentIncFive").addEventListener("click", () => {
+          updateSpentItems(appState.spentItems + 5);
+        });
+        document.getElementById("spentClear").addEventListener("click", () => {
+          updateSpentItems(0);
+        });
+
+        document.getElementById("handItemsInput").addEventListener("input", (event) => {
+          appState.handItems = Math.max(0, Math.floor(Number(event.target.value) || 0));
+          renderAll();
+        });
+
+        document.getElementById("toggleTaskBtn").addEventListener("click", () => {
+          appState.taskItems = appState.taskItems === 36 ? 0 : 36;
+          renderAll();
+        });
+        document.getElementById("taskDecBtn").addEventListener("click", () => {
+          appState.taskItems = Math.max(0, appState.taskItems - 1);
+          renderAll();
+        });
+        document.getElementById("taskIncBtn").addEventListener("click", () => {
+          appState.taskItems = Math.min(36, appState.taskItems + 1);
+          renderAll();
+        });
+
+        document.getElementById("ingotDecBtn").addEventListener("click", () => {
+          appState.ingotTimes = Math.max(0, appState.ingotTimes - 1);
+          renderAll();
+        });
+        document.getElementById("ingotIncBtn").addEventListener("click", () => {
+          appState.ingotTimes = Math.min(9, appState.ingotTimes + 1);
+          renderAll();
+        });
+
+        document.getElementById("copyDayOneToAllBtn").addEventListener("click", () => {
+          const firstDay = appState.dailySelections[0];
+          appState.dailySelections = [firstDay, firstDay, firstDay];
+          renderAll();
+          showNotification("1日目の選択を3日間に反映しました");
+        });
+
+        document.getElementById("clearPaidPacksBtn").addEventListener("click", () => {
+          appState.dailySelections = [-1, -1, -1];
+          appState.superSelections.fill(0);
+          renderAll();
+          showNotification("課金パックの選択をすべて解除しました");
+        });
+
+        document.querySelectorAll("[data-preset-rate]").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            const preset = Number(event.target.dataset.presetRate);
+            appState.targetReachPercent = preset;
+            document.getElementById("targetRateInput").value = String(preset);
+            renderAll();
+          });
+        });
+        document.getElementById("targetRateInput").addEventListener("input", (event) => {
+          appState.targetReachPercent = Number(event.target.value) || 90;
+        });
+        document.getElementById("searchCheapestBtn").addEventListener("click", () => {
+          renderAll();
+        });
+
+        document.getElementById("chartModePmf").addEventListener("click", () => {
+          appState.chartMode = "pmf";
+          document.getElementById("chartModePmf").classList.add("active");
+          document.getElementById("chartModeCdf").classList.remove("active");
+          renderAll();
+        });
+        document.getElementById("chartModeCdf").addEventListener("click", () => {
+          appState.chartMode = "cdf";
+          document.getElementById("chartModeCdf").classList.add("active");
+          document.getElementById("chartModePmf").classList.remove("active");
+          renderAll();
+        });
+
+        document.getElementById("rangeFilterInput").addEventListener("input", (event) => {
+          appState.rangeFilterText = event.target.value;
+          if (appState.latestDistribution) {
+            renderProbabilityTable(appState.latestDistribution);
+          }
+        });
+        document.getElementById("minProbSelect").addEventListener("change", (event) => {
+          appState.minProbThreshold = Number(event.target.value) || 0;
+          if (appState.latestDistribution) {
+            renderProbabilityTable(appState.latestDistribution);
+          }
+        });
+
+        document.getElementById("copyCsvBtn").addEventListener("click", () => {
+          if (!appState.latestDistribution || appState.latestDistribution.errorMessage) return;
+          const rows = getFilteredProbabilityRows(appState.latestDistribution);
+          const csvLines = ["追加消費個数,出現率,累積到達率,超過率"]
+            .concat(
+              rows.map(
+                (entry) =>
+                  `${entry.spend},${entry.prob.toPrecision(10)},${entry.cumulativeProb.toPrecision(10)},${entry.exceedProb.toPrecision(10)}`
+              )
+            )
+            .join("\n");
+          const tempArea = document.createElement("textarea");
+          tempArea.value = csvLines;
+          tempArea.setAttribute("readonly", "");
+          tempArea.style.position = "fixed";
+          tempArea.style.left = "-9999px";
+          document.body.appendChild(tempArea);
+          tempArea.select();
+          try {
+            document.execCommand("copy");
+            showNotification("一覧表をCSV形式でコピーしました");
+          } catch (error) {
+            showNotification("コピーに失敗しました");
+          }
+          document.body.removeChild(tempArea);
+        });
+      }
+
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
