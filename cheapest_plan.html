@@ -1,0 +1,549 @@
+<!-- File: 課金プラン最安計算.html -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>デイリー累計課金 最安プラン計算</title>
+<style>
+  body {
+    font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif;
+    margin: 0;
+    padding: 16px;
+    background: #f5f6f8;
+    color: #222;
+  }
+  main { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; }
+  h2 { font-size: 1.1rem; margin-top: 0; }
+  section {
+    background: #fff;
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+  label { display: flex; flex-direction: column; font-size: 0.85rem; gap: 4px; }
+  input, select, button { font: inherit; padding: 6px 8px; }
+  input[type="number"] { width: 90px; }
+  input[type="text"] { width: 130px; }
+  table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 4px; text-align: left; font-size: 0.85rem; }
+  button { cursor: pointer; border: 1px solid #888; border-radius: 4px; background: #fff; }
+  button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .note { font-size: 0.8rem; color: #555; }
+
+  /* ---------- 結果表示 ---------- */
+  #output { margin-top: 12px; }
+  .placeholder { color: #777; font-size: 0.9rem; }
+  .error { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 10px; }
+  .result-title { font-size: 1rem; font-weight: bold; margin: 0 0 4px; }
+  .result-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    background: #fff;
+  }
+  .result-card.top { border: 2px solid #2563eb; background: #f8faff; }
+  .result-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+  .rank {
+    font-size: 0.8rem; font-weight: bold;
+    background: #e0e7ff; color: #1e40af;
+    border-radius: 999px; padding: 2px 10px;
+  }
+  .result-card.top .rank { background: #2563eb; color: #fff; }
+  .total-cost { font-size: 1.3rem; font-weight: bold; }
+  .total-qty { color: #555; font-size: 0.9rem; }
+  .diff { color: #b45309; font-size: 0.85rem; }
+  .plan-line { display: flex; gap: 8px; margin-top: 6px; font-size: 0.9rem; }
+  .plan-label { flex: 0 0 6em; color: #555; }
+  .plan-text { flex: 1; }
+  .plan-cost { color: #555; white-space: nowrap; }
+  details.others { margin-top: 12px; }
+  details.others summary { cursor: pointer; color: #2563eb; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>デイリー累計課金 最安プラン計算</h1>
+  <p class="note">内容には誤りがある可能性があります。必ずご自身でご確認ください。</p>
+
+  <section>
+    <h2>プリセット(該当イベント時に追加予定)</h2>
+    <label>選択
+      <select id="preset"></select>
+    </label>
+  </section>
+
+  <section>
+    <h2>条件</h2>
+    <div class="row">
+      <label>日数 <input type="number" id="days" min="1" max="10" value="3"></label>
+      <label>目標個数 <input type="number" id="target" min="1" value="71"></label>
+      <label>表示件数 (TOP N) <input type="number" id="topn" min="1" max="50" value="10"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>超得パック</h2>
+    <p class="note">日次上限・期間上限は空欄で無制限です。どちらか一方は必ず入力してください。</p>
+    <table>
+      <thead>
+        <tr><th>名前</th><th>VIP</th><th>個数</th><th>日次上限</th><th>期間上限</th><th></th></tr>
+      </thead>
+      <tbody id="packBody"></tbody>
+    </table>
+    <button type="button" id="addPack">行を追加</button>
+  </section>
+
+  <section>
+    <h2>毎日購入</h2>
+    <table>
+      <thead>
+        <tr><th>VIP</th><th>獲得個数</th><th></th></tr>
+      </thead>
+      <tbody id="tierBody"></tbody>
+    </table>
+    <button type="button" id="addTier">行を追加</button>
+  </section>
+
+  <section>
+    <button type="button" class="primary" id="runBtn">計算する</button>
+    <div id="output"><p class="placeholder">ここに結果が表示されます。</p></div>
+  </section>
+</main>
+
+<script>
+// ============================================================
+// プリセット（追加する場合はこの配列に追記）
+//
+// id   : 並び替え用のキー。英数字で重複しないように付ける。
+// order: 表示順（小さいほど上）。null なら order 指定ありの後ろに並ぶ。
+//        並び順は「order 昇順 → id のアルファベット順」。
+//        最初は全て null なので、id 順に並ぶ。
+//        特定のものを上に出したいときだけ、数値を入れる。
+//        先頭に並んだものが初期表示になる。
+// packs: daily = 日次上限, total = 期間上限（無制限は null）
+// tiers: [課金額, 獲得個数]
+// ============================================================
+const PRESETS = [
+  {
+    id: "kaifuu",
+    order: null,
+    label: "開封運動会",
+    days: 3,
+    target: 71,
+    packs: [
+      { name: "160", cost: 8, qty: 4, daily: 1, total: null },
+      { name: "800", cost: 44, qty: 9, daily: 1, total: null },
+      { name: "1600", cost: 98, qty: 11, daily: 1, total: null },
+      { name: "2400", cost: 128, qty: 16, daily: 1, total: null },
+      { name: "4800", cost: 254, qty: 32, daily: 1, total: null },
+      { name: "8000", cost: 439, qty: 54, daily: 1, total: null },
+      { name: "15800", cost: 864, qty: 108, daily: 1, total: null }
+    ],
+    tiers: [
+      [0, 0], [6, 5], [30, 10], [98, 20], [198, 32],
+      [324, 50], [540, 85], [1000, 185], [2000, 305]
+    ]
+  },
+  {
+    id: "koorogi",
+    order: null,
+    label: "こおろぎ市場",
+    days: 3,
+    target: 46,
+    packs: [
+      { name: "160", cost: 8, qty: 2, daily: 1, total: null },
+      { name: "800", cost: 44, qty: 11, daily: 1, total: null },
+      { name: "2400", cost: 128, qty: 20, daily: 1, total: null },
+      { name: "4800", cost: 254, qty: 35, daily: 2, total: null },
+      { name: "4800", cost: 254, qty: 48, daily: null, total: 1 },
+      { name: "8000", cost: 439, qty: 56, daily: 3, total: null },
+      { name: "15800", cost: 864, qty: 106, daily: 3, total: null }
+    ],
+    tiers: [
+      [0, 0], [6, 5], [30, 11], [98, 21], [198, 33],
+      [324, 51], [540, 86], [1000, 186], [2000, 306]
+    ]
+  },
+    {
+    id: "kichijou",
+    order: null,
+    label: "吉祥開運",
+    days: 3,
+    target: 220,
+    packs: [
+      { name: "160", cost: 8, qty: 15, daily: 1, total: null },
+      { name: "800", cost: 44, qty: 40, daily: 1, total: null },
+      { name: "1600", cost: 84, qty: 50, daily: 1, total: null },
+      { name: "2400", cost: 128, qty: 75, daily: 1, total: null },
+      { name: "4800", cost: 254, qty: 150, daily: 1, total: null },
+      { name: "8000", cost: 439, qty: 260, daily: 2, total: null },
+      { name: "15800", cost: 864, qty: 510, daily: 5, total: null }
+    ],
+    tiers: [
+      [0, 0], [6, 25], [30, 50], [98, 100], [198, 160],
+      [324, 250], [540, 425], [1000, 925], [2000, 1525]
+    ]
+  },
+  {
+    id: "enrei",
+    order: null,
+    label: "艶麗無双",
+    days: 3,
+    target: 70,
+    packs: [
+      { name: "160", cost: 8, qty: 2, daily: 1, total: null },
+      { name: "800", cost: 44, qty: 5, daily: 1, total: null },
+      { name: "2400", cost: 128, qty: 12, daily: 1, total: null },
+      { name: "4800", cost: 254, qty: 20, daily: 1, total: null },
+      { name: "8000", cost: 439, qty: 32, daily: 1, total: null }
+    ],
+    tiers: [
+      [0, 0], [6, 4], [30, 10], [98, 18], [198, 30],
+      [324, 45], [540, 80], [1000, 170], [2000, 270]
+    ]
+  }
+];
+
+const MAX_DIRECT_COMBOS = 3000000;
+
+// 結果で常に表示する件数（これより後ろは折りたたむ）
+const ALWAYS_SHOW = 5;
+
+function comparePresets(a, b) {
+  const oa = a.order ?? Infinity;
+  const ob = b.order ?? Infinity;
+  if (oa !== ob) return oa < ob ? -1 : 1;
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? -1 : 1;
+}
+
+const SORTED_PRESETS = PRESETS.slice().sort(comparePresets);
+
+// ---------- 入力の読み書き ----------
+function makeDeleteCell(tr) {
+  const td = document.createElement("td");
+  const del = document.createElement("button");
+  del.type = "button";
+  del.textContent = "削除";
+  del.addEventListener("click", () => tr.remove());
+  td.appendChild(del);
+  return td;
+}
+
+function addPackRow(p) {
+  const tr = document.createElement("tr");
+  const fields = [
+    ["name", "text", p.name],
+    ["cost", "number", p.cost],
+    ["qty", "number", p.qty],
+    ["daily", "number", p.daily],
+    ["total", "number", p.total]
+  ];
+  for (const [key, type, val] of fields) {
+    const td = document.createElement("td");
+    const input = document.createElement("input");
+    input.type = type;
+    input.dataset.key = key;
+    if (type === "number") input.min = "0";
+    input.value = val === null || val === undefined ? "" : val;
+    td.appendChild(input);
+    tr.appendChild(td);
+  }
+  tr.appendChild(makeDeleteCell(tr));
+  document.getElementById("packBody").appendChild(tr);
+}
+
+function addTierRow(spend, qty) {
+  const tr = document.createElement("tr");
+  for (const [key, val] of [["spend", spend], ["qty", qty]]) {
+    const td = document.createElement("td");
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.dataset.key = key;
+    input.value = val === null || val === undefined ? "" : val;
+    td.appendChild(input);
+    tr.appendChild(td);
+  }
+  tr.appendChild(makeDeleteCell(tr));
+  document.getElementById("tierBody").appendChild(tr);
+}
+
+function numOrNull(v) {
+  return v === "" ? null : Number(v);
+}
+
+function readPacks() {
+  return Array.from(document.querySelectorAll("#packBody tr")).map((tr) => {
+    const get = (k) => tr.querySelector(`[data-key="${k}"]`).value;
+    return {
+      name: get("name"),
+      cost: Number(get("cost")),
+      qty: Number(get("qty")),
+      daily: numOrNull(get("daily")),
+      total: numOrNull(get("total"))
+    };
+  });
+}
+
+function readTiers() {
+  return Array.from(document.querySelectorAll("#tierBody tr")).map((tr) => ({
+    spend: Number(tr.querySelector('[data-key="spend"]').value),
+    qty: Number(tr.querySelector('[data-key="qty"]').value)
+  }));
+}
+
+// ---------- プリセット ----------
+function showPlaceholder() {
+  const out = document.getElementById("output");
+  out.innerHTML = "";
+  out.appendChild(el("p", "placeholder", "ここに結果が表示されます。"));
+}
+
+function applyPreset(pr) {
+  document.getElementById("days").value = pr.days;
+  document.getElementById("target").value = pr.target;
+  document.getElementById("packBody").innerHTML = "";
+  document.getElementById("tierBody").innerHTML = "";
+  pr.packs.forEach(addPackRow);
+  pr.tiers.forEach(([s, q]) => addTierRow(s, q));
+  showPlaceholder();
+}
+
+function renderPresetSelect() {
+  const sel = document.getElementById("preset");
+  SORTED_PRESETS.forEach((p, i) => {
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = p.label;
+    sel.appendChild(opt);
+  });
+}
+
+function onPresetChange() {
+  const pr = SORTED_PRESETS[Number(document.getElementById("preset").value)];
+  if (pr) applyPreset(pr);
+}
+
+// ---------- 全列挙による探索 ----------
+function maxCountOf(p, days) {
+  const byDays = p.daily !== null ? p.daily * days : Infinity;
+  const byTotal = p.total !== null ? p.total : Infinity;
+  const m = Math.min(byDays, byTotal);
+  if (!isFinite(m)) {
+    throw new Error(`パック「${p.name}」に日次上限も期間上限もありません。`);
+  }
+  return Math.floor(m);
+}
+
+function buildCumPatterns(tiers, days) {
+  const patterns = [];
+  const pick = [];
+  function rec(start, left) {
+    if (left === 0) {
+      let cost = 0;
+      let qty = 0;
+      for (const i of pick) {
+        cost += tiers[i].spend;
+        qty += tiers[i].qty;
+      }
+      patterns.push({
+        cost,
+        qty,
+        picks: pick.map((i) => ({ spend: tiers[i].spend, qty: tiers[i].qty }))
+      });
+      return;
+    }
+    for (let i = start; i < tiers.length; i++) {
+      pick.push(i);
+      rec(i, left - 1);
+      pick.pop();
+    }
+  }
+  rec(0, days);
+  return patterns;
+}
+
+function buildDirectCombos(packs, days) {
+  const maxes = packs.map((p) => maxCountOf(p, days));
+  const size = maxes.reduce((a, m) => a * (m + 1), 1);
+  if (size > MAX_DIRECT_COMBOS) {
+    throw new Error(`超得パックの組み合わせが ${size.toLocaleString()} 通りあり、上限を超えています。`);
+  }
+  let combos = [{ cost: 0, qty: 0, counts: [] }];
+  packs.forEach((p, idx) => {
+    const next = [];
+    for (const c of combos) {
+      for (let n = 0; n <= maxes[idx]; n++) {
+        next.push({
+          cost: c.cost + p.cost * n,
+          qty: c.qty + p.qty * n,
+          counts: c.counts.concat(n)
+        });
+      }
+    }
+    combos = next;
+  });
+  combos.sort((a, b) => a.cost - b.cost || b.qty - a.qty);
+  return combos;
+}
+
+function solveDailyCumCheapest(target, days, packs, tiers, topN) {
+  const cumPatterns = buildCumPatterns(tiers, days);
+  const directCombos = buildDirectCombos(packs, days);
+  let best = [];
+
+  for (const cp of cumPatterns) {
+    for (const dc of directCombos) {
+      const totalCost = cp.cost + dc.cost;
+      if (best.length >= topN && totalCost > best[best.length - 1].totalCost) {
+        break;
+      }
+      const totalQty = cp.qty + dc.qty;
+      if (totalQty < target) continue;
+      best.push({
+        totalCost,
+        totalQty,
+        dailyPicks: cp.picks,
+        directCounts: dc.counts,
+        cumCost: cp.cost,
+        cumQty: cp.qty,
+        directCost: dc.cost,
+        directQty: dc.qty
+      });
+      best.sort((a, b) => a.totalCost - b.totalCost || b.totalQty - a.totalQty);
+      if (best.length > topN) best.length = topN;
+    }
+  }
+  return best;
+}
+
+// ---------- 出力 ----------
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+// 同じ課金額の日をまとめる（課金額の安い順）
+function groupDaily(picks) {
+  const map = new Map();
+  for (const p of picks) {
+    const key = p.spend + "_" + p.qty;
+    const g = map.get(key) || { spend: p.spend, qty: p.qty, days: 0 };
+    g.days++;
+    map.set(key, g);
+  }
+  return Array.from(map.values()).sort((a, b) => a.spend - b.spend || a.qty - b.qty);
+}
+
+// 同じ名前のパックが複数ある場合は個数を添えて区別する
+function packLabel(p, packs) {
+  const dup = packs.filter((q) => q.name === p.name).length > 1;
+  return dup ? `${p.name}（${p.qty}個）` : p.name;
+}
+
+function planLine(label, text, cost) {
+  const line = el("div", "plan-line");
+  line.appendChild(el("span", "plan-label", label));
+  line.appendChild(el("span", "plan-text", text));
+  line.appendChild(el("span", "plan-cost", cost));
+  return line;
+}
+
+function makePlanCard(r, rank, best, target, packs, unit) {
+  const card = el("div", "result-card" + (rank === 1 ? " top" : ""));
+
+  const head = el("div", "result-head");
+  head.appendChild(el("span", "rank", `${rank}位`));
+  head.appendChild(el("span", "total-cost", `${r.totalCost.toLocaleString()} ${unit}`));
+  const extra = r.totalQty - target;
+  head.appendChild(el("span", "total-qty",
+    `獲得 ${r.totalQty} 個` + (extra > 0 ? `（${extra}個余り）` : "")));
+  if (rank > 1) {
+    head.appendChild(el("span", "diff", `1位より +${r.totalCost - best.totalCost} ${unit}`));
+  }
+  card.appendChild(head);
+
+  // 毎日購入（購入なしの日は省略）
+  const dailyText = groupDaily(r.dailyPicks)
+    .filter((g) => g.spend > 0)
+    .map((g) => `${g.spend}${unit} ×${g.days}日`)
+    .join(" ＋ ") || "なし";
+  card.appendChild(planLine("毎日購入", dailyText, `${r.cumCost} ${unit}`));
+
+  // 超得パック（安い順）
+  const packText = r.directCounts
+    .map((cnt, idx) => (cnt > 0 ? { p: packs[idx], cnt } : null))
+    .filter(Boolean)
+    .sort((a, b) => a.p.cost - b.p.cost || a.p.qty - b.p.qty)
+    .map(({ p, cnt }) => (cnt > 1 ? `${packLabel(p, packs)} ×${cnt}` : packLabel(p, packs)))
+    .join("、") || "なし";
+  card.appendChild(planLine("超得パック", packText, `${r.directCost} ${unit}`));
+
+  return card;
+}
+
+function renderResults(container, results, target, packs, topN, unit) {
+  container.innerHTML = "";
+  container.appendChild(el("p", "result-title", `目標 ${target} 個の最安プラン`));
+
+  if (results.length === 0) {
+    container.appendChild(el("p", "placeholder", "条件を満たすプランが見つかりませんでした。"));
+    return;
+  }
+
+  const best = results[0];
+
+  // 1〜5位：常に表示
+  results.slice(0, ALWAYS_SHOW).forEach((r, i) => {
+    container.appendChild(makePlanCard(r, i + 1, best, target, packs, unit));
+  });
+
+  // 6位以降：折りたたみ
+  const rest = results.slice(ALWAYS_SHOW);
+  if (rest.length > 0) {
+    const details = el("details", "others");
+    details.appendChild(el("summary", "", `${ALWAYS_SHOW + 1}位以降を見る（${rest.length}件）`));
+    rest.forEach((r, i) => {
+      details.appendChild(makePlanCard(r, ALWAYS_SHOW + i + 1, best, target, packs, unit));
+    });
+    container.appendChild(details);
+  }
+}
+
+function run() {
+  const out = document.getElementById("output");
+  try {
+    const days = Math.max(1, parseInt(document.getElementById("days").value, 10) || 1);
+    const target = parseInt(document.getElementById("target").value, 10) || 0;
+    const topN = Math.max(1, parseInt(document.getElementById("topn").value, 10) || 1);
+    const unit = "VIP";
+    const packs = readPacks();
+    const tiers = readTiers();
+    const results = solveDailyCumCheapest(target, days, packs, tiers, topN);
+    renderResults(out, results, target, packs, topN, unit);
+  } catch (e) {
+    out.innerHTML = "";
+    out.appendChild(el("p", "error", "エラー: " + e.message));
+  }
+}
+
+// ---------- 初期化 ----------
+renderPresetSelect();
+document.getElementById("preset").addEventListener("change", onPresetChange);
+document.getElementById("addPack").addEventListener("click", () =>
+  addPackRow({ name: "", cost: 0, qty: 0, daily: 1, total: null })
+);
+document.getElementById("addTier").addEventListener("click", () => addTierRow(0, 0));
+document.getElementById("runBtn").addEventListener("click", run);
+onPresetChange();
+</script>
+</body>
+</html>
