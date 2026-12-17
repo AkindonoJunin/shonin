@@ -25,6 +25,7 @@
       --celadon: #2a6f68;
       --celadon-dark: #1f5650;
       --celadon-soft: rgba(42, 111, 104, 0.11);
+      --celadon-pale: #c5d6d2;
       --gold: #a4721e;
       --gold-soft: rgba(164, 114, 30, 0.14);
       --vermilion: #a93f39;
@@ -341,6 +342,12 @@
       min-height: 29px;
     }
 
+    .btn-xs {
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      min-height: 24px;
+    }
+
     .btn-row {
       display: flex;
       flex-wrap: wrap;
@@ -459,6 +466,13 @@
       font-weight: 600;
     }
 
+    .banner.caution {
+      background: var(--gold-soft);
+      color: #6b470c;
+      border: 1px solid rgba(164, 114, 30, 0.35);
+      font-weight: 600;
+    }
+
     /* フォーム */
     .form-grid {
       display: grid;
@@ -554,6 +568,26 @@
       color: var(--celadon-dark);
     }
 
+    /* 累計報酬追加バー */
+    .reward-add-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    .reward-add-bar input {
+      width: 82px;
+      min-height: 30px;
+      padding: 3px 7px;
+      font-size: 0.8rem;
+    }
+
     /* テーブル */
     .table-wrap {
       width: 100%;
@@ -623,9 +657,14 @@
       color: var(--opened-ink);
     }
 
-    .badge.chain {
+    .badge.certain {
       background: var(--celadon-soft);
-      color: var(--celadon);
+      color: var(--celadon-dark);
+    }
+
+    .badge.possible {
+      background: var(--gold-soft);
+      color: #7c5412;
     }
 
     .badge.miss {
@@ -703,6 +742,36 @@
       width: 100%;
       height: 252px;
       user-select: none;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      padding: 4px 8px 6px;
+      font-size: 0.74rem;
+      color: var(--ink-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .swatch {
+      width: 12px;
+      height: 10px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .swatch-line {
+      width: 16px;
+      height: 0;
+      border-top: 2px dashed var(--ink-soft);
+      display: inline-block;
     }
 
     .inspector {
@@ -832,7 +901,7 @@
         <div class="crest" aria-hidden="true">黄山</div>
         <div>
           <h1>黄山の美 確率・課金パック到達率計算ツール</h1>
-          <p class="hero-sub">開催期間：2026.12.15–12.17（全3日間集計）</p>
+          <p class="hero-sub">開催期間：2026.12.15–12.17（全3日間集計・1手ごと厳密判定）</p>
         </div>
       </div>
       <div class="hero-meta">
@@ -849,6 +918,9 @@
       <span>遊覧得点：1消費あたり <strong>10点</strong>（1周：11〜32個、中央値21.5個）</span>
     </div>
 
+    <!-- 未登録データ注意帯 -->
+    <div id="unregisteredRewardNotice" class="banner caution" style="margin-top: 0; margin-bottom: 16px; display: none;" role="note"></div>
+
     <!-- 主要指標カード -->
     <section class="summary-grid" aria-label="主要計算結果">
       <div class="kpi-card primary">
@@ -862,9 +934,9 @@
         <span id="kpiTotalIngot" class="kpi-sub">消費元宝：0 元宝</span>
       </div>
       <div class="kpi-card">
-        <span class="kpi-label">追加消費できる上限</span>
-        <span id="kpiSpendLimit" class="kpi-value">0 個</span>
-        <span id="kpiSpendSub" class="kpi-sub">-</span>
+        <span class="kpi-label">現在の利用可能残数</span>
+        <span id="kpiBaseRemain" class="kpi-value">0 個</span>
+        <span id="kpiBaseRemainSub" class="kpi-sub">-</span>
       </div>
       <div class="kpi-card">
         <span class="kpi-label">期待追加消費数</span>
@@ -903,11 +975,11 @@
             <div class="form-grid">
               <div class="field">
                 <label for="currentStageInput">現在ステージ</label>
-                <input id="currentStageInput" type="number" min="0" max="300" step="1" value="1" />
+                <input id="currentStageInput" type="number" min="1" max="300" step="1" inputmode="numeric" value="1" />
               </div>
               <div class="field">
                 <label for="targetStageInput">目標ステージ</label>
-                <input id="targetStageInput" type="number" min="1" max="300" step="1" value="3" />
+                <input id="targetStageInput" type="number" min="1" max="300" step="1" inputmode="numeric" value="3" />
               </div>
               <div class="field full">
                 <div class="goal-box">
@@ -921,40 +993,42 @@
                   <input id="spentItemsInput" type="number" min="0" max="100000" step="1" value="0" style="flex: 1 1 110px;" />
                   <button type="button" class="btn btn-sm" id="spentDecOne">-1</button>
                   <button type="button" class="btn btn-sm" id="spentIncOne">+1</button>
-                  <button type="button" class="btn btn-sm" id="spentIncFive">+5</button>
                   <button type="button" class="btn btn-sm" id="spentClear">0に戻す</button>
                 </div>
               </div>
               <div class="field full">
-                <label for="handItemsInput">手持ち未消費アイテム数（任意）</label>
+                <label for="handItemsInput">表外の追加獲得数（補填など・任意）</label>
                 <input id="handItemsInput" type="number" min="0" max="100000" step="1" value="0" />
+                <span class="hint" style="margin: 2px 0 0; font-size: 0.72rem;">
+                  任務・元宝・課金・累計報酬の残りではなく、補填など表外で保有している分がある場合のみ入力してください（通常は 0）。
+                </span>
               </div>
             </div>
 
             <div class="balance-grid" aria-label="収支内訳">
               <div class="balance-cell">
-                <span>調達・手持ち合計</span>
+                <span>調達・表外合計（累計報酬除く）</span>
                 <strong id="balSupply">0 個</strong>
-              </div>
-              <div class="balance-cell">
-                <span>差し引き基準残数</span>
-                <strong id="balBaseRemain">0 個</strong>
               </div>
               <div class="balance-cell">
                 <span>既受取の累計報酬</span>
                 <strong id="balClaimedBonus">0 個</strong>
               </div>
-              <div class="balance-cell">
-                <span>累計報酬の追加還元</span>
-                <strong id="balAddedBonus">0 個</strong>
-              </div>
               <div class="balance-cell accent">
-                <span>追加消費できる上限</span>
-                <strong id="balSpendLimit">0 個</strong>
+                <span>現在の残数（将来報酬除く）</span>
+                <strong id="balBaseRemain">0 個</strong>
               </div>
               <div class="balance-cell">
-                <span>最終累計消費数</span>
-                <strong id="balFinalTotal">0 個</strong>
+                <span>途中不足で失敗する確率</span>
+                <strong id="balFailProb">0.000%</strong>
+              </div>
+              <div class="balance-cell">
+                <span>成功経路の追加消費範囲</span>
+                <strong id="balSuccessRange">-</strong>
+              </div>
+              <div class="balance-cell">
+                <span>成功経路の最大累計消費</span>
+                <strong id="balMaxTotalSpent">-</strong>
               </div>
             </div>
             <div id="deficitNotice" class="banner warn" style="display: none;"></div>
@@ -966,20 +1040,31 @@
         <section class="card" aria-label="累計消費アイテム報酬一覧">
           <div class="card-head">
             <h2>3. 累計消費アイテム報酬</h2>
-            <span class="card-head-sub">最大合計 27 個</span>
+            <span id="rewardTotalSub" class="card-head-sub">登録最大合計 113 個（680個まで）</span>
           </div>
           <div class="card-body">
-            <div class="table-wrap scroll-y" style="max-height: 280px;">
+            <p class="hint" style="margin-bottom: 10px;">
+              1マス開けて節目に達した直後から報酬を受け取れる条件で判定します。680 を超える節目は未登録のため含まれません。
+            </p>
+            <div class="table-wrap scroll-y" style="max-height: 290px;">
               <table>
                 <thead>
                   <tr>
                     <th>累計消費の節目</th>
                     <th>報酬個数</th>
                     <th>達成状況</th>
+                    <th>操作</th>
                   </tr>
                 </thead>
                 <tbody id="rewardTableBody"></tbody>
               </table>
+            </div>
+            <div class="reward-add-bar">
+              <span>節目を追加：</span>
+              <input id="customMilestoneInput" type="number" min="1" max="100000" step="1" placeholder="例: 740" aria-label="追加する累計消費の節目" />
+              <span>報酬</span>
+              <input id="customBonusInput" type="number" min="1" max="10000" step="1" placeholder="例: 10" aria-label="追加する報酬個数" />
+              <button type="button" class="btn btn-sm btn-celadon" id="addRewardStepBtn">追加</button>
             </div>
           </div>
         </section>
@@ -1015,7 +1100,7 @@
                       <td>12個 × 3日（最大36個）</td>
                       <td>
                         <div style="display: inline-flex; align-items: center; gap: 6px;">
-                          <button type="button" class="btn btn-sm" id="toggleTaskBtn">36個にする</button>
+                          <button type="button" class="btn btn-sm" id="toggleTaskBtn">0個にする</button>
                           <div class="stepper">
                             <button type="button" id="taskDecBtn">-</button>
                             <span id="taskQtyVal">36</span>
@@ -1070,6 +1155,9 @@
                 </table>
               </div>
             </div>
+            <p class="hint" style="margin: 10px 0 0; font-size: 0.74rem;">
+              ※表外の超高額パックは含まれていません。
+            </p>
           </div>
         </section>
 
@@ -1102,7 +1190,7 @@
         <section class="card" aria-label="目標到達率を満たす最安パック探索">
           <div class="card-head">
             <h2>6. 目標到達率を満たす最安パック探索</h2>
-            <span class="card-head-sub">3日間の上限内で追加金額最小の組み合わせ</span>
+            <span class="card-head-sub">表内パックの上限内（超高額パック除く）</span>
           </div>
           <div class="card-body">
             <div class="explorer-bar">
@@ -1130,10 +1218,11 @@
           </div>
           <div class="card-body">
             <p class="hint">
-              朱色の縦破線は追加消費できる上限の位置です。棒や点をクリックすると詳細値を表示します。
+              1手ごとのコスト判定により、同じ消費個数でも経路次第で成否が分かれる場合があります。棒や点をクリックすると詳細値を表示します。
             </p>
             <div class="chart-shell">
               <svg id="distributionSvg" class="chart-svg" viewBox="0 0 740 252" role="img" aria-label="追加消費アイテム数の確率分布グラフ"></svg>
+              <div id="chartLegend" class="chart-legend"></div>
             </div>
             <div id="inspectorBar" class="inspector"></div>
           </div>
@@ -1142,7 +1231,7 @@
         <!-- 各段の内訳表 -->
         <section class="card" aria-label="各段の内訳表">
           <div class="card-head">
-            <h2>8. 各段の内訳表</h2>
+            <h2>8. 各段の内訳表（アイテム無制限時）</h2>
             <span id="layerSummarySub" class="card-head-sub">-</span>
           </div>
           <div class="card-body">
@@ -1185,9 +1274,10 @@
                 <thead>
                   <tr>
                     <th>追加消費個数</th>
-                    <th>出現率</th>
+                    <th>全体出現率</th>
+                    <th>到達可能率</th>
                     <th>累積到達率</th>
-                    <th>超過率</th>
+                    <th>全体累積（無制限時）</th>
                   </tr>
                 </thead>
                 <tbody id="probTableBody"></tbody>
@@ -1220,16 +1310,26 @@
         { floor: 1, label: "古村", cellCount: 6, itemCost: 1 }
       ];
 
-      const REWARD_STEPS = [
-        { milestone: 10, bonus: 2 },
-        { milestone: 20, bonus: 2 },
-        { milestone: 35, bonus: 2 },
-        { milestone: 50, bonus: 2 },
-        { milestone: 65, bonus: 3 },
-        { milestone: 80, bonus: 3 },
-        { milestone: 100, bonus: 3 },
-        { milestone: 130, bonus: 5 },
-        { milestone: 160, bonus: 5 }
+      // 確認済みの累計消費アイテム報酬（680個まで。それ以降は未登録）
+      const DEFAULT_REWARD_STEPS = [
+        { milestone: 10, bonus: 2, isCustom: false },
+        { milestone: 20, bonus: 2, isCustom: false },
+        { milestone: 35, bonus: 2, isCustom: false },
+        { milestone: 50, bonus: 2, isCustom: false },
+        { milestone: 65, bonus: 3, isCustom: false },
+        { milestone: 80, bonus: 3, isCustom: false },
+        { milestone: 100, bonus: 3, isCustom: false },
+        { milestone: 130, bonus: 5, isCustom: false },
+        { milestone: 160, bonus: 5, isCustom: false },
+        { milestone: 210, bonus: 8, isCustom: false },
+        { milestone: 260, bonus: 8, isCustom: false },
+        { milestone: 320, bonus: 10, isCustom: false },
+        { milestone: 380, bonus: 10, isCustom: false },
+        { milestone: 440, bonus: 10, isCustom: false },
+        { milestone: 500, bonus: 10, isCustom: false },
+        { milestone: 560, bonus: 10, isCustom: false },
+        { milestone: 620, bonus: 10, isCustom: false },
+        { milestone: 680, bonus: 10, isCustom: false }
       ];
 
       const DAILY_PACK_LEVELS = [
@@ -1256,12 +1356,15 @@
 
       const MAX_EXACT_FULL_STAGES = 18;
       const MAX_FLOAT_FULL_STAGES = 160;
+      const MIN_STAGE = 1;
+      const MAX_STAGE = 300;
 
       /* ===================================================================
          2. 状態管理
          =================================================================== */
       const appState = {
         openedGrid: BOARD_ROWS.map((row) => Array(row.cellCount).fill(false)),
+        rewardSteps: DEFAULT_REWARD_STEPS.map((step) => ({ ...step })),
         currentStage: 1,
         targetStage: 3,
         spentItems: 0,
@@ -1275,8 +1378,16 @@
         rangeFilterText: "",
         minProbThreshold: 0,
         targetReachPercent: 90,
-        latestDistribution: null
+        targetReachText: "90",
+        latestAnalysis: null
       };
+
+      function normalizePositiveInteger(value, minValue, maxValue, fallback) {
+        if (value === "" || value === null || value === undefined) return fallback;
+        const num = Number(value);
+        if (!Number.isFinite(num)) return fallback;
+        return Math.min(maxValue, Math.max(minValue, Math.floor(num)));
+      }
 
       /* ===================================================================
          3. 盤面操作と整合性維持
@@ -1324,50 +1435,54 @@
       }
 
       /* ===================================================================
-         4. 累計消費報酬と追加消費上限（単調不動点反復）
+         4. 累計消費報酬ヘルパー
          =================================================================== */
       function sumCumulativeBonus(totalSpent) {
         let total = 0;
-        for (let i = 0; i < REWARD_STEPS.length; i++) {
-          if (totalSpent >= REWARD_STEPS[i].milestone) {
-            total += REWARD_STEPS[i].bonus;
+        for (let i = 0; i < appState.rewardSteps.length; i++) {
+          if (totalSpent >= appState.rewardSteps[i].milestone) {
+            total += appState.rewardSteps[i].bonus;
           }
         }
         return total;
       }
 
-      function calculateSpendBalance(spentItems, grossSupply) {
-        const rawDifference = grossSupply - spentItems;
-        const baseRemain = Math.max(0, rawDifference);
-        const claimedBonus = sumCumulativeBonus(spentItems);
-
-        let extraSpend = baseRemain;
-        for (let step = 0; step < 160; step++) {
-          const futureBonus = sumCumulativeBonus(spentItems + extraSpend) - claimedBonus;
-          const candidate = baseRemain + futureBonus;
-          if (candidate === extraSpend) break;
-          extraSpend = candidate;
+      function getMaxRegisteredMilestone() {
+        let maxVal = 0;
+        for (let i = 0; i < appState.rewardSteps.length; i++) {
+          if (appState.rewardSteps[i].milestone > maxVal) {
+            maxVal = appState.rewardSteps[i].milestone;
+          }
         }
+        return maxVal;
+      }
 
-        const additionalSpendLimit = Math.max(0, extraSpend);
-        const finalCumulativeSpent = spentItems + additionalSpendLimit;
-        const addedBonus = sumCumulativeBonus(finalCumulativeSpent) - claimedBonus;
+      function getTotalRegisteredBonus() {
+        let sum = 0;
+        for (let i = 0; i < appState.rewardSteps.length; i++) {
+          sum += appState.rewardSteps[i].bonus;
+        }
+        return sum;
+      }
 
-        return {
-          spentItems,
-          grossSupply,
-          rawDifference,
-          baseRemain,
-          claimedBonus,
-          addedBonus,
-          additionalSpendLimit,
-          finalCumulativeSpent,
-          shortage: rawDifference < 0 ? -rawDifference : 0
-        };
+      function buildBonusArray(maxSpend) {
+        const size = Math.max(1, maxSpend + 1);
+        const arr = new Int32Array(size);
+        const sorted = [...appState.rewardSteps].sort((a, b) => a.milestone - b.milestone);
+        let stepIdx = 0;
+        let runningBonus = 0;
+        for (let s = 0; s < size; s++) {
+          while (stepIdx < sorted.length && sorted[stepIdx].milestone <= s) {
+            runningBonus += sorted[stepIdx].bonus;
+            stepIdx++;
+          }
+          arr[s] = runningBonus;
+        }
+        return arr;
       }
 
       /* ===================================================================
-         5. 離散畳み込みDP（完全厳密分数 / 倍精度浮動小数点）
+         5. 離散畳み込みDP（無制限時）＋ 1手ごとコスト判定DP（厳密到達率）
          =================================================================== */
       function computeGcd(first, second) {
         let left = first < 0n ? -first : first;
@@ -1378,6 +1493,96 @@
           right = remainder;
         }
         return left;
+      }
+
+      function ratioToFloat(numerator, denominator) {
+        if (numerator === 0n) return 0;
+        if (numerator === denominator) return 1;
+        const precision = 1000000000000000n;
+        return Number((numerator * precision) / denominator) / 1e15;
+      }
+
+      function formatReducedRatio(numerator, denominator) {
+        if (numerator === 0n) return "0 / 1";
+        const divisor = computeGcd(numerator, denominator);
+        const topText = (numerator / divisor).toString();
+        const bottomText = (denominator / divisor).toString();
+        if (topText.length > 44 || bottomText.length > 44) {
+          return `${topText.slice(0, 20)}…（${topText.length}桁） / ${bottomText.slice(0, 20)}…（${bottomText.length}桁）`;
+        }
+        return `${topText} / ${bottomText}`;
+      }
+
+      function parsePercentToFraction(percentText) {
+        const cleaned = String(percentText).trim();
+        const match = cleaned.match(/^(\d+)(?:\.(\d+))?$/);
+        if (!match) {
+          return { num: 90n, den: 100n };
+        }
+        const intPart = match[1];
+        const fracPart = match[2] || "";
+        const num = BigInt(intPart + fracPart);
+        const den = 10n ** BigInt(fracPart.length + 2);
+        if (num <= 0n) return { num: 1n, den: 1000n };
+        if (num >= den) return { num: 1n, den: 1n };
+        const divisor = computeGcd(num, den);
+        return { num: num / divisor, den: den / divisor };
+      }
+
+      function buildStagePlan() {
+        const startStage = normalizePositiveInteger(appState.currentStage, MIN_STAGE, MAX_STAGE, MIN_STAGE);
+        const endStage = normalizePositiveInteger(appState.targetStage, startStage, MAX_STAGE, startStage);
+        const fullStageCount = endStage - startStage;
+
+        if (fullStageCount > MAX_FLOAT_FULL_STAGES) {
+          return {
+            errorMessage: `追加する完全ステージ数は ${MAX_FLOAT_FULL_STAGES} 周以下で指定してください。`
+          };
+        }
+
+        const rowUnopened = getUnopenedCountsByRow(appState.openedGrid);
+        const layerSteps = [];
+
+        for (let rowIndex = BOARD_ROWS.length - 1; rowIndex >= 0; rowIndex--) {
+          if (rowUnopened[rowIndex] > 0) {
+            layerSteps.push({
+              choiceCount: rowUnopened[rowIndex],
+              costPerPick: BOARD_ROWS[rowIndex].itemCost
+            });
+          }
+        }
+
+        for (let loop = 0; loop < fullStageCount; loop++) {
+          for (let rowIndex = BOARD_ROWS.length - 1; rowIndex >= 0; rowIndex--) {
+            layerSteps.push({
+              choiceCount: BOARD_ROWS[rowIndex].cellCount,
+              costPerPick: BOARD_ROWS[rowIndex].itemCost
+            });
+          }
+        }
+
+        let expectedSpend = 0;
+        let maxSpend = 0;
+        let minSpend = 0;
+        for (let idx = 0; idx < layerSteps.length; idx++) {
+          const step = layerSteps[idx];
+          expectedSpend += step.costPerPick * ((step.choiceCount + 1) / 2);
+          minSpend += step.costPerPick;
+          maxSpend += step.costPerPick * step.choiceCount;
+        }
+
+        return {
+          errorMessage: null,
+          startStage,
+          endStage,
+          fullStageCount,
+          rowUnopened,
+          layerSteps,
+          isExact: fullStageCount <= MAX_EXACT_FULL_STAGES,
+          expectedSpend,
+          minSpend,
+          maxSpend
+        };
       }
 
       function convolveExactLayer(current, choiceCount, costPerPick) {
@@ -1437,151 +1642,433 @@
         return { minSpend: nextMin, probs: nextProbs };
       }
 
-      function ratioToFloat(numerator, denominator) {
-        if (numerator === 0n) return 0;
-        if (numerator === denominator) return 1;
-        const precision = 1000000000000000n;
-        return Number((numerator * precision) / denominator) / 1e15;
-      }
-
-      function formatReducedRatio(numerator, denominator) {
-        if (numerator === 0n) return "0 / 1";
-        const divisor = computeGcd(numerator, denominator);
-        const topText = (numerator / divisor).toString();
-        const bottomText = (denominator / divisor).toString();
-        if (topText.length > 44 || bottomText.length > 44) {
-          return `${topText.slice(0, 20)}…（${topText.length}桁） / ${bottomText.slice(0, 20)}…（${bottomText.length}桁）`;
-        }
-        return `${topText} / ${bottomText}`;
-      }
-
-      function computeSpendDistribution() {
-        const startStage = Math.max(0, Math.floor(Number(appState.currentStage) || 0));
-        const endStage = Math.max(startStage, Math.floor(Number(appState.targetStage) || startStage));
-        const fullStageCount = endStage - startStage;
-
-        if (fullStageCount > MAX_FLOAT_FULL_STAGES) {
+      // 1マス開けるたびに残数 >= 消費コストかを厳密判定（完全厳密分数）
+      function computeFeasibleExact(layerSteps, spentItems, grossSupply, bonusArr) {
+        const claimedBonus = bonusArr[spentItems] || 0;
+        if (grossSupply + claimedBonus < spentItems) {
           return {
-            errorMessage: `追加する完全ステージ数は ${MAX_FLOAT_FULL_STAGES} 周以下で指定してください。`
+            reachProb: 0,
+            reachNum: 0n,
+            reachDen: 1n,
+            stuckNum: 1n,
+            reachByExtra: new Map(),
+            minSuccessSpend: null,
+            maxSuccessSpend: null,
+            maxReachedSpent: spentItems
           };
         }
 
-        const rowUnopened = getUnopenedCountsByRow(appState.openedGrid);
-        const layerSteps = [];
-
-        for (let rowIndex = BOARD_ROWS.length - 1; rowIndex >= 0; rowIndex--) {
-          if (rowUnopened[rowIndex] > 0) {
-            layerSteps.push({
-              choiceCount: rowUnopened[rowIndex],
-              costPerPick: BOARD_ROWS[rowIndex].itemCost
-            });
-          }
+        if (layerSteps.length === 0) {
+          const reachByExtra = new Map();
+          reachByExtra.set(0, 1n);
+          return {
+            reachProb: 1,
+            reachNum: 1n,
+            reachDen: 1n,
+            stuckNum: 0n,
+            reachByExtra,
+            minSuccessSpend: 0,
+            maxSuccessSpend: 0,
+            maxReachedSpent: spentItems
+          };
         }
 
-        for (let loop = 0; loop < fullStageCount; loop++) {
-          for (let rowIndex = BOARD_ROWS.length - 1; rowIndex >= 0; rowIndex--) {
-            layerSteps.push({
-              choiceCount: BOARD_ROWS[rowIndex].cellCount,
-              costPerPick: BOARD_ROWS[rowIndex].itemCost
-            });
-          }
-        }
+        let curMinS = spentItems;
+        let curWeights = [1n];
+        let curDenom = 1n;
+        let stuckWeight = 0n;
+        let maxReachedSpent = spentItems;
 
-        const isExact = fullStageCount <= MAX_EXACT_FULL_STAGES;
-        const items = [];
-        let exactDenominator = null;
+        for (let layerIdx = 0; layerIdx < layerSteps.length; layerIdx++) {
+          const u = layerSteps[layerIdx].choiceCount;
+          const w = layerSteps[layerIdx].costPerPick;
+          const uBig = BigInt(u);
+          const curMaxS = curMinS + curWeights.length - 1;
+          const nextMinBase = curMinS + w;
+          const nextMaxBase = curMaxS + u * w;
+          const nextWeights = new Array(nextMaxBase - nextMinBase + 1).fill(0n);
+          let layerNewStuck = 0n;
 
-        if (isExact) {
-          let stateDist = { minSpend: 0, weights: [1n], denominator: 1n };
-          for (let idx = 0; idx < layerSteps.length; idx++) {
-            stateDist = convolveExactLayer(
-              stateDist,
-              layerSteps[idx].choiceCount,
-              layerSteps[idx].costPerPick
-            );
-          }
-          exactDenominator = stateDist.denominator;
-          let runningWeight = 0n;
-          for (let idx = 0; idx < stateDist.weights.length; idx++) {
-            const weight = stateDist.weights[idx];
+          for (let idx = 0; idx < curWeights.length; idx++) {
+            const weight = curWeights[idx];
             if (weight === 0n) continue;
-            runningWeight += weight;
-            items.push({
-              spend: stateDist.minSpend + idx,
-              prob: ratioToFloat(weight, stateDist.denominator),
-              cumulativeProb: ratioToFloat(runningWeight, stateDist.denominator),
-              exceedProb: ratioToFloat(stateDist.denominator - runningWeight, stateDist.denominator),
-              exactWeight: weight,
-              exactCumulative: runningWeight
-            });
+            let curS = curMinS + idx;
+            for (let pick = 1; pick <= u; pick++) {
+              const avail = grossSupply + bonusArr[curS] - curS;
+              if (avail < w) {
+                layerNewStuck += weight * BigInt(u - pick + 1);
+                break;
+              }
+              curS += w;
+              if (curS > maxReachedSpent) maxReachedSpent = curS;
+              nextWeights[curS - nextMinBase] += weight;
+            }
           }
-        } else {
-          let stateDist = { minSpend: 0, probs: Float64Array.from([1]) };
-          for (let idx = 0; idx < layerSteps.length; idx++) {
-            stateDist = convolveFloatLayer(
-              stateDist,
-              layerSteps[idx].choiceCount,
-              layerSteps[idx].costPerPick
-            );
+
+          let nextDenom = curDenom * uBig;
+          let nextStuck = stuckWeight * uBig + layerNewStuck;
+
+          let firstNonZero = -1;
+          let lastNonZero = -1;
+          let divisor = nextDenom;
+          if (nextStuck !== 0n) divisor = computeGcd(divisor, nextStuck);
+
+          for (let i = 0; i < nextWeights.length; i++) {
+            const wt = nextWeights[i];
+            if (wt !== 0n) {
+              if (firstNonZero === -1) firstNonZero = i;
+              lastNonZero = i;
+              if (divisor !== 1n) divisor = computeGcd(divisor, wt);
+            }
           }
-          let runningProb = 0;
-          for (let idx = 0; idx < stateDist.probs.length; idx++) {
-            const prob = stateDist.probs[idx];
-            if (prob <= 0) continue;
-            runningProb = Math.min(1, runningProb + prob);
-            items.push({
-              spend: stateDist.minSpend + idx,
-              prob,
-              cumulativeProb: runningProb,
-              exceedProb: Math.max(0, 1 - runningProb),
-              exactWeight: null,
-              exactCumulative: null
-            });
+
+          if (firstNonZero === -1) {
+            return {
+              reachProb: 0,
+              reachNum: 0n,
+              reachDen: 1n,
+              stuckNum: 1n,
+              reachByExtra: new Map(),
+              minSuccessSpend: null,
+              maxSuccessSpend: null,
+              maxReachedSpent
+            };
           }
+
+          const trimmed = nextWeights.slice(firstNonZero, lastNonZero + 1);
+          if (divisor > 1n) {
+            nextDenom /= divisor;
+            nextStuck /= divisor;
+            for (let i = 0; i < trimmed.length; i++) {
+              if (trimmed[i] !== 0n) trimmed[i] /= divisor;
+            }
+          }
+
+          curMinS = nextMinBase + firstNonZero;
+          curWeights = trimmed;
+          curDenom = nextDenom;
+          stuckWeight = nextStuck;
         }
 
-        let expectedSpend = 0;
-        for (let idx = 0; idx < layerSteps.length; idx++) {
-          expectedSpend += layerSteps[idx].costPerPick * ((layerSteps[idx].choiceCount + 1) / 2);
+        const reachNum = curDenom - stuckWeight;
+        const reachByExtra = new Map();
+        let minSuccessSpend = null;
+        let maxSuccessSpend = null;
+        for (let i = 0; i < curWeights.length; i++) {
+          const wt = curWeights[i];
+          if (wt === 0n) continue;
+          const extra = curMinS + i - spentItems;
+          reachByExtra.set(extra, wt);
+          if (minSuccessSpend === null) minSuccessSpend = extra;
+          maxSuccessSpend = extra;
         }
-
-        const minSpend = items.length > 0 ? items[0].spend : 0;
-        const maxSpend = items.length > 0 ? items[items.length - 1].spend : 0;
-        const medianItem = items.find((entry) => entry.cumulativeProb >= 0.5) || items[items.length - 1];
 
         return {
-          errorMessage: null,
-          isExact,
-          exactDenominator,
-          items,
-          rowUnopened,
-          fullStageCount,
-          expectedSpend,
-          medianSpend: medianItem ? medianItem.spend : 0,
-          minSpend,
-          maxSpend
+          reachProb: ratioToFloat(reachNum, curDenom),
+          reachNum,
+          reachDen: curDenom,
+          stuckNum: stuckWeight,
+          reachByExtra,
+          minSuccessSpend,
+          maxSuccessSpend,
+          maxReachedSpent
         };
       }
 
-      function findReachProbability(distribution, spendLimit) {
-        if (!distribution || distribution.errorMessage) {
-          return { probability: 0, matchedItem: null };
+      // 1マス開けるたびに残数 >= 消費コストかを厳密判定（倍精度浮動小数点・高速探索用）
+      function computeFeasibleFloat(layerSteps, spentItems, grossSupply, bonusArr, keepDistribution) {
+        const claimedBonus = bonusArr[spentItems] || 0;
+        if (grossSupply + claimedBonus < spentItems) {
+          return {
+            reachProb: 0,
+            reachByExtra: keepDistribution ? new Map() : null,
+            minSuccessSpend: null,
+            maxSuccessSpend: null,
+            maxReachedSpent: spentItems
+          };
         }
-        if (distribution.items.length === 0) {
-          return { probability: 1, matchedItem: null };
+
+        if (layerSteps.length === 0) {
+          const reachByExtra = keepDistribution ? new Map([[0, 1]]) : null;
+          return {
+            reachProb: 1,
+            reachByExtra,
+            minSuccessSpend: 0,
+            maxSuccessSpend: 0,
+            maxReachedSpent: spentItems
+          };
         }
-        let matched = null;
-        for (let idx = 0; idx < distribution.items.length; idx++) {
-          if (distribution.items[idx].spend <= spendLimit) {
-            matched = distribution.items[idx];
-          } else {
-            break;
+
+        let curMinS = spentItems;
+        let curProbs = Float64Array.from([1]);
+        let stuckProb = 0;
+        let maxReachedSpent = spentItems;
+
+        for (let layerIdx = 0; layerIdx < layerSteps.length; layerIdx++) {
+          const u = layerSteps[layerIdx].choiceCount;
+          const w = layerSteps[layerIdx].costPerPick;
+          const invU = 1 / u;
+          const curMaxS = curMinS + curProbs.length - 1;
+          const nextMinBase = curMinS + w;
+          const nextMaxBase = curMaxS + u * w;
+          const nextProbs = new Float64Array(nextMaxBase - nextMinBase + 1);
+
+          for (let idx = 0; idx < curProbs.length; idx++) {
+            const prob = curProbs[idx];
+            if (prob === 0) continue;
+            const share = prob * invU;
+            let curS = curMinS + idx;
+            for (let pick = 1; pick <= u; pick++) {
+              const avail = grossSupply + bonusArr[curS] - curS;
+              if (avail < w) {
+                stuckProb += prob * ((u - pick + 1) * invU);
+                break;
+              }
+              curS += w;
+              if (curS > maxReachedSpent) maxReachedSpent = curS;
+              nextProbs[curS - nextMinBase] += share;
+            }
           }
+
+          let firstNonZero = -1;
+          let lastNonZero = -1;
+          for (let i = 0; i < nextProbs.length; i++) {
+            if (nextProbs[i] > 0) {
+              if (firstNonZero === -1) firstNonZero = i;
+              lastNonZero = i;
+            }
+          }
+
+          if (firstNonZero === -1) {
+            return {
+              reachProb: 0,
+              reachByExtra: keepDistribution ? new Map() : null,
+              minSuccessSpend: null,
+              maxSuccessSpend: null,
+              maxReachedSpent
+            };
+          }
+
+          curMinS = nextMinBase + firstNonZero;
+          curProbs = nextProbs.subarray(firstNonZero, lastNonZero + 1);
         }
+
+        let reachSum = 0;
+        const reachByExtra = keepDistribution ? new Map() : null;
+        let minSuccessSpend = null;
+        let maxSuccessSpend = null;
+
+        for (let i = 0; i < curProbs.length; i++) {
+          const pr = curProbs[i];
+          if (pr <= 0) continue;
+          reachSum += pr;
+          const extra = curMinS + i - spentItems;
+          if (keepDistribution) reachByExtra.set(extra, pr);
+          if (minSuccessSpend === null) minSuccessSpend = extra;
+          maxSuccessSpend = extra;
+        }
+
+        const reachProb = Math.min(1, Math.max(0, Math.min(reachSum, 1 - stuckProb) > 0 ? reachSum : 1 - stuckProb));
         return {
-          probability: matched ? matched.cumulativeProb : 0,
-          matchedItem: matched
+          reachProb: Math.min(1, Math.max(0, reachProb)),
+          reachByExtra,
+          minSuccessSpend,
+          maxSuccessSpend,
+          maxReachedSpent
         };
+      }
+
+      function computeFullAnalysis(spentItems, grossSupply) {
+        const plan = buildStagePlan();
+        if (plan.errorMessage) {
+          return { errorMessage: plan.errorMessage };
+        }
+
+        const maxTotalS = spentItems + plan.maxSpend;
+        const bonusArr = buildBonusArray(maxTotalS);
+        const claimedBonus = bonusArr[spentItems];
+        const availableWithClaimed = grossSupply + claimedBonus;
+        const rawDifference = availableWithClaimed - spentItems;
+        const baseRemain = Math.max(0, rawDifference);
+        const shortage = rawDifference < 0 ? -rawDifference : 0;
+
+        // 1. 無制限時の分布と 2. 1手ごとコスト判定の到達分布
+        let commonDenom = 1n;
+        let uncondMap = new Map();
+        let uncondRows = [];
+        let feasible;
+
+        if (plan.isExact) {
+          if (plan.layerSteps.length === 0) {
+            uncondRows = [{ spend: 0, uncondNum: 1n, uncondProb: 1, uncondCumProb: 1 }];
+            commonDenom = 1n;
+          } else {
+            let stateDist = { minSpend: 0, weights: [1n], denominator: 1n };
+            for (let i = 0; i < plan.layerSteps.length; i++) {
+              stateDist = convolveExactLayer(
+                stateDist,
+                plan.layerSteps[i].choiceCount,
+                plan.layerSteps[i].costPerPick
+              );
+            }
+            for (let i = 0; i < stateDist.weights.length; i++) {
+              const wt = stateDist.weights[i];
+              if (wt === 0n) continue;
+              const spend = stateDist.minSpend + i;
+              uncondMap.set(spend, wt);
+            }
+            uncondRows = { minSpend: stateDist.minSpend, weights: stateDist.weights, denominator: stateDist.denominator };
+          }
+
+          feasible = computeFeasibleExact(plan.layerSteps, spentItems, grossSupply, bonusArr);
+
+          // 共通分母へ揃える（lcm）
+          if (plan.layerSteps.length === 0) {
+            const items = [{
+              spend: 0,
+              uncondProb: 1,
+              uncondCumProb: 1,
+              reachProb: feasible.reachProb,
+              cumReachProb: feasible.reachProb,
+              stuckProb: 1 - feasible.reachProb,
+              uncondNum: 1n,
+              reachNum: feasible.reachNum,
+              cumReachNum: feasible.reachNum
+            }];
+            return {
+              errorMessage: null,
+              plan,
+              bonusArr,
+              spentItems,
+              grossSupply,
+              claimedBonus,
+              availableWithClaimed,
+              baseRemain,
+              shortage,
+              feasible,
+              commonDenom: 1n,
+              items,
+              medianSpend: 0
+            };
+          }
+
+          const uncondDen = uncondRows.denominator;
+          const reachDen = feasible.reachDen;
+          const lcmDiv = computeGcd(uncondDen, reachDen);
+          commonDenom = (uncondDen / lcmDiv) * reachDen;
+          const uncondScale = commonDenom / uncondDen;
+          const reachScale = commonDenom / reachDen;
+
+          const items = [];
+          let runningUncondNum = 0n;
+          let runningReachNum = 0n;
+
+          for (let i = 0; i < uncondRows.weights.length; i++) {
+            const rawUncond = uncondRows.weights[i];
+            if (rawUncond === 0n) continue;
+            const spend = uncondRows.minSpend + i;
+            const uncondNum = rawUncond * uncondScale;
+            const reachNum = (feasible.reachByExtra.get(spend) || 0n) * reachScale;
+            runningUncondNum += uncondNum;
+            runningReachNum += reachNum;
+
+            const uncondProb = ratioToFloat(uncondNum, commonDenom);
+            const reachProb = ratioToFloat(reachNum, commonDenom);
+            items.push({
+              spend,
+              uncondProb,
+              uncondCumProb: ratioToFloat(runningUncondNum, commonDenom),
+              reachProb,
+              cumReachProb: ratioToFloat(runningReachNum, commonDenom),
+              stuckProb: Math.max(0, uncondProb - reachProb),
+              uncondNum,
+              reachNum,
+              cumReachNum: runningReachNum
+            });
+          }
+
+          const medianItem = items.find((entry) => entry.uncondCumProb >= 0.5) || items[items.length - 1];
+          return {
+            errorMessage: null,
+            plan,
+            bonusArr,
+            spentItems,
+            grossSupply,
+            claimedBonus,
+            availableWithClaimed,
+            baseRemain,
+            shortage,
+            feasible,
+            commonDenom,
+            items,
+            medianSpend: medianItem ? medianItem.spend : 0
+          };
+        } else {
+          // 倍精度浮動小数点モード（追加周回19周以上）
+          feasible = computeFeasibleFloat(plan.layerSteps, spentItems, grossSupply, bonusArr, true);
+          const items = [];
+
+          if (plan.layerSteps.length === 0) {
+            items.push({
+              spend: 0,
+              uncondProb: 1,
+              uncondCumProb: 1,
+              reachProb: feasible.reachProb,
+              cumReachProb: feasible.reachProb,
+              stuckProb: Math.max(0, 1 - feasible.reachProb),
+              uncondNum: null,
+              reachNum: null,
+              cumReachNum: null
+            });
+          } else {
+            let stateDist = { minSpend: 0, probs: Float64Array.from([1]) };
+            for (let i = 0; i < plan.layerSteps.length; i++) {
+              stateDist = convolveFloatLayer(
+                stateDist,
+                plan.layerSteps[i].choiceCount,
+                plan.layerSteps[i].costPerPick
+              );
+            }
+            let runningUncond = 0;
+            let runningReach = 0;
+            for (let i = 0; i < stateDist.probs.length; i++) {
+              const pr = stateDist.probs[i];
+              if (pr <= 0) continue;
+              const spend = stateDist.minSpend + i;
+              const rPr = Math.min(pr, feasible.reachByExtra.get(spend) || 0);
+              runningUncond = Math.min(1, runningUncond + pr);
+              runningReach = Math.min(1, runningReach + rPr);
+              items.push({
+                spend,
+                uncondProb: pr,
+                uncondCumProb: runningUncond,
+                reachProb: rPr,
+                cumReachProb: runningReach,
+                stuckProb: Math.max(0, pr - rPr),
+                uncondNum: null,
+                reachNum: null,
+                cumReachNum: null
+              });
+            }
+          }
+
+          const medianItem = items.find((entry) => entry.uncondCumProb >= 0.5) || items[items.length - 1];
+          return {
+            errorMessage: null,
+            plan,
+            bonusArr,
+            spentItems,
+            grossSupply,
+            claimedBonus,
+            availableWithClaimed,
+            baseRemain,
+            shortage,
+            feasible,
+            commonDenom: null,
+            items,
+            medianSpend: medianItem ? medianItem.spend : 0
+          };
+        }
       }
 
       /* ===================================================================
@@ -1704,27 +2191,58 @@
           banner.textContent = "冬雪まで開放済みです。現在ステージの残り消費は 0 個です。";
         } else {
           const activeMeta = BOARD_ROWS[activeRowIndex];
-          banner.textContent = `現在の攻略段：${activeMeta.floor}段目（${activeMeta.label}）／ 未開放 ${rowUnopened[activeRowIndex]} マス`;
+          banner.textContent = `現在の攻略段：${activeMeta.floor}段目（${activeMeta.label}）／ 未開放 ${rowUnopened[activeRowIndex]} マス（1回消費 ${activeMeta.itemCost} 個）`;
         }
       }
 
-      function renderRewardTable(balance) {
+      function renderRewardTable(analysis) {
+        const maxMilestone = getMaxRegisteredMilestone();
+        const totalBonus = getTotalRegisteredBonus();
+        document.getElementById("rewardTotalSub").textContent =
+          `登録最大合計 ${totalBonus} 個（${maxMilestone}個まで）`;
+
+        const sorted = [...appState.rewardSteps].sort((a, b) => a.milestone - b.milestone);
+        const spentItems = analysis.errorMessage ? Math.max(0, Math.floor(Number(appState.spentItems) || 0)) : analysis.spentItems;
+        const maxReached = analysis.errorMessage ? spentItems : analysis.feasible.maxReachedSpent;
+        const isGuaranteedAll =
+          !analysis.errorMessage &&
+          analysis.feasible.reachProb >= 1 &&
+          analysis.feasible.minSuccessSpend !== null;
+        const minSuccessTotal = isGuaranteedAll ? spentItems + analysis.feasible.minSuccessSpend : -1;
+
         const body = document.getElementById("rewardTableBody");
-        body.innerHTML = REWARD_STEPS.map((step) => {
-          let badgeHtml = '<span class="badge miss">未達成</span>';
-          if (balance.spentItems >= step.milestone) {
-            badgeHtml = '<span class="badge done">受取済み</span>';
-          } else if (balance.finalCumulativeSpent >= step.milestone) {
-            badgeHtml = '<span class="badge chain">追加還元対象</span>';
-          }
-          return `
-            <tr>
-              <td>${step.milestone} 個</td>
-              <td>+${step.bonus} 個</td>
-              <td>${badgeHtml}</td>
-            </tr>
-          `;
-        }).join("");
+        body.innerHTML = sorted
+          .map((step) => {
+            let badgeHtml = '<span class="badge miss">未到達</span>';
+            if (spentItems >= step.milestone) {
+              badgeHtml = '<span class="badge done">受取済み</span>';
+            } else if (isGuaranteedAll && minSuccessTotal >= step.milestone) {
+              badgeHtml = '<span class="badge certain">獲得確定</span>';
+            } else if (maxReached >= step.milestone) {
+              badgeHtml = '<span class="badge possible">獲得の可能性</span>';
+            }
+            const removeBtn = step.isCustom
+              ? `<button type="button" class="btn btn-xs remove-reward-btn" data-milestone="${step.milestone}">削除</button>`
+              : `<span style="color:var(--ink-soft); font-size:0.7rem;">-</span>`;
+            return `
+              <tr>
+                <td>${step.milestone} 個</td>
+                <td>+${step.bonus} 個</td>
+                <td>${badgeHtml}</td>
+                <td>${removeBtn}</td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        body.querySelectorAll(".remove-reward-btn").forEach((button) => {
+          button.addEventListener("click", (event) => {
+            const ms = Number(event.target.dataset.milestone);
+            appState.rewardSteps = appState.rewardSteps.filter((st) => !(st.isCustom && st.milestone === ms));
+            renderAll();
+            showNotification(`節目 ${ms} 個を削除しました`);
+          });
+        });
       }
 
       function renderShopSection(supply) {
@@ -1800,9 +2318,9 @@
         });
       }
 
-      function renderSummaryAndBalance(distribution, supply, balance, reachResult) {
-        const startStage = Math.max(0, Math.floor(Number(appState.currentStage) || 0));
-        const endStage = Math.max(startStage, Math.floor(Number(appState.targetStage) || startStage));
+      function renderSummaryAndBalance(analysis, supply) {
+        const startStage = normalizePositiveInteger(appState.currentStage, MIN_STAGE, MAX_STAGE, MIN_STAGE);
+        const endStage = normalizePositiveInteger(appState.targetStage, startStage, MAX_STAGE, startStage);
         const loopCount = endStage - startStage;
 
         document.getElementById("stageGoalTitle").textContent =
@@ -1810,56 +2328,90 @@
         document.getElementById("stageGoalDesc").textContent =
           `ステージ ${startStage} 残り分（冬雪クリアまで） ＋ 完全ステージ ${loopCount} 周`;
 
-        document.getElementById("balSupply").textContent = `${supply.grossSupply} 個`;
-        document.getElementById("balBaseRemain").textContent = `${balance.baseRemain} 個`;
-        document.getElementById("balClaimedBonus").textContent = `${balance.claimedBonus} 個`;
-        document.getElementById("balAddedBonus").textContent = `+${balance.addedBonus} 個`;
-        document.getElementById("balSpendLimit").textContent = `${balance.additionalSpendLimit} 個`;
-        document.getElementById("balFinalTotal").textContent = `${balance.finalCumulativeSpent} 個`;
-
-        const deficitNotice = document.getElementById("deficitNotice");
-        if (balance.shortage > 0) {
-          deficitNotice.style.display = "block";
-          deficitNotice.textContent = `既消費アイテム数が調達・手持ち合計を ${balance.shortage} 個上回っています。`;
-        } else {
-          deficitNotice.style.display = "none";
-        }
-
         const stageError = document.getElementById("stageErrorBanner");
-        if (distribution.errorMessage) {
+        if (analysis.errorMessage) {
           stageError.style.display = "block";
-          stageError.textContent = distribution.errorMessage;
+          stageError.textContent = analysis.errorMessage;
+          document.getElementById("unregisteredRewardNotice").style.display = "none";
           return;
         }
         stageError.style.display = "none";
 
-        document.getElementById("calcModeBadge").textContent =
-          distribution.isExact ? "完全厳密分数計算" : "倍精度浮動小数点計算";
-        document.getElementById("scoreMemoBadge").textContent =
-          `遊覧得点目安：${(balance.additionalSpendLimit * 10).toLocaleString("ja-JP")}点`;
+        const maxMilestone = getMaxRegisteredMilestone();
+        const noticeEl = document.getElementById("unregisteredRewardNotice");
+        const needsOverMilestoneWarning =
+          analysis.feasible.maxReachedSpent > maxMilestone ||
+          (analysis.feasible.reachProb < 1 && analysis.spentItems + analysis.plan.maxSpend > maxMilestone);
+        if (needsOverMilestoneWarning) {
+          noticeEl.style.display = "block";
+          noticeEl.textContent =
+            `※登録済みの累計報酬は ${maxMilestone} 個までです。${maxMilestone} 個を超える区間に未登録の累計報酬がある場合、実際の到達率は表示値以上になる可能性があります。`;
+        } else {
+          noticeEl.style.display = "none";
+        }
 
-        document.getElementById("kpiReachProb").textContent = formatPercent(reachResult.probability, 3);
+        const deficitNotice = document.getElementById("deficitNotice");
+        if (analysis.shortage > 0) {
+          deficitNotice.style.display = "block";
+          deficitNotice.textContent =
+            `既消費アイテム数が調達・表外・既受取累計報酬の合計（${analysis.availableWithClaimed} 個）を ${analysis.shortage} 個上回っています。`;
+        } else {
+          deficitNotice.style.display = "none";
+        }
+
+        document.getElementById("balSupply").textContent = `${supply.grossSupply} 個`;
+        document.getElementById("balClaimedBonus").textContent = `${analysis.claimedBonus} 個`;
+        document.getElementById("balBaseRemain").textContent = `${analysis.baseRemain} 個`;
+        document.getElementById("balFailProb").textContent = formatPercent(Math.max(0, 1 - analysis.feasible.reachProb), 3);
+
+        if (analysis.feasible.minSuccessSpend !== null) {
+          document.getElementById("balSuccessRange").textContent =
+            analysis.feasible.minSuccessSpend === analysis.feasible.maxSuccessSpend
+              ? `${analysis.feasible.minSuccessSpend} 個`
+              : `${analysis.feasible.minSuccessSpend} 〜 ${analysis.feasible.maxSuccessSpend} 個`;
+          document.getElementById("balMaxTotalSpent").textContent =
+            `${analysis.spentItems + analysis.feasible.maxSuccessSpend} 個`;
+        } else {
+          document.getElementById("balSuccessRange").textContent = "到達不可";
+          document.getElementById("balMaxTotalSpent").textContent = "-";
+        }
+
+        document.getElementById("calcModeBadge").textContent =
+          analysis.plan.isExact ? "完全厳密分数計算" : "倍精度浮動小数点計算";
+        document.getElementById("scoreMemoBadge").textContent =
+          `遊覧得点目安（目標分）：${(analysis.plan.minSpend * 10).toLocaleString("ja-JP")}〜${(analysis.plan.maxSpend * 10).toLocaleString("ja-JP")}点`;
+
+        document.getElementById("kpiReachProb").textContent = formatPercent(analysis.feasible.reachProb, 3);
         document.getElementById("kpiReachSub").textContent =
-          distribution.isExact && reachResult.matchedItem
-            ? `厳密分数：${formatReducedRatio(reachResult.matchedItem.exactCumulative, distribution.exactDenominator)}`
-            : `追加消費上限 ${balance.additionalSpendLimit} 個以内でクリア`;
+          analysis.plan.isExact
+            ? `厳密分数：${formatReducedRatio(analysis.feasible.reachNum, analysis.feasible.reachDen)}`
+            : `途中不足確率：${formatPercent(Math.max(0, 1 - analysis.feasible.reachProb), 3)}`;
 
         document.getElementById("kpiTotalYen").textContent = formatCurrency(supply.totalYen);
         document.getElementById("kpiTotalIngot").textContent =
           `消費元宝：${supply.ingotCost.toLocaleString("ja-JP")} 元宝（毎日 ${formatCurrency(supply.dailyYen)} / 超得 ${formatCurrency(supply.superYen)}）`;
 
-        document.getElementById("kpiSpendLimit").textContent = `${balance.additionalSpendLimit} 個`;
-        document.getElementById("kpiSpendSub").textContent =
-          `累計報酬の追加還元：+${balance.addedBonus} 個`;
+        document.getElementById("kpiBaseRemain").textContent = `${analysis.baseRemain} 個`;
+        if (analysis.shortage > 0) {
+          document.getElementById("kpiBaseRemainSub").textContent = `合計不足：${analysis.shortage} 個`;
+        } else if (analysis.plan.layerSteps.length === 0) {
+          document.getElementById("kpiBaseRemainSub").textContent = "目標クリア済み";
+        } else {
+          const nextCost = analysis.plan.layerSteps[0].costPerPick;
+          document.getElementById("kpiBaseRemainSub").textContent =
+            analysis.baseRemain < nextCost
+              ? `次のマスに ${nextCost} 個必要（1手目不足）`
+              : `次マス消費 ${nextCost} 個（将来報酬は1手ごとに判定）`;
+        }
 
-        document.getElementById("kpiExpected").textContent = `${distribution.expectedSpend.toFixed(2)} 個`;
+        document.getElementById("kpiExpected").textContent = `${analysis.plan.expectedSpend.toFixed(2)} 個`;
         document.getElementById("kpiRange").textContent =
-          `中央値 ${distribution.medianSpend} 個 ／ 最小 ${distribution.minSpend} 〜 最大 ${distribution.maxSpend} 個`;
+          `中央値 ${analysis.medianSpend} 個 ／ 最小 ${analysis.plan.minSpend} 〜 最大 ${analysis.plan.maxSpend} 個`;
       }
 
-      function renderPackComparisonTable(distribution, supply, balance, reachResult) {
+      function renderPackComparisonTable(analysis, supply) {
         const body = document.getElementById("packCompareBody");
-        if (distribution.errorMessage) {
+        if (analysis.errorMessage) {
           body.innerHTML = "";
           return;
         }
@@ -1901,23 +2453,23 @@
           return;
         }
 
+        const baseProb = analysis.feasible.reachProb;
         body.innerHTML = candidateList
           .map((candidate, index) => {
-            const nextBalance = calculateSpendBalance(
-              balance.spentItems,
-              supply.grossSupply + candidate.addQty
+            const nextResult = computeFeasibleFloat(
+              analysis.plan.layerSteps,
+              analysis.spentItems,
+              supply.grossSupply + candidate.addQty,
+              analysis.bonusArr,
+              false
             );
-            const nextProb = findReachProbability(
-              distribution,
-              nextBalance.additionalSpendLimit
-            ).probability;
-            const diffPoints = (nextProb - reachResult.probability) * 100;
+            const diffPoints = Math.max(0, (nextResult.reachProb - baseProb) * 100);
             return `
               <tr>
                 <td><strong>${candidate.title}</strong></td>
                 <td>${formatCurrency(candidate.addYen)}</td>
                 <td>+${candidate.addQty} 個</td>
-                <td><strong>${formatPercent(nextProb, 2)}</strong></td>
+                <td><strong>${formatPercent(nextResult.reachProb, 2)}</strong></td>
                 <td class="delta-pos">+${diffPoints.toFixed(2)}%</td>
                 <td><button type="button" class="btn btn-sm btn-celadon add-candidate-btn" data-index="${index}">追加</button></td>
               </tr>
@@ -1934,59 +2486,73 @@
         });
       }
 
-      function renderCheapestSearch(distribution, supply, balance) {
+      function renderCheapestSearch(analysis, supply) {
         const resultBox = document.getElementById("optimizerResultBox");
-        if (distribution.errorMessage) {
+        if (analysis.errorMessage) {
           resultBox.textContent = "ステージ目標を正しく入力してください。";
           return;
         }
 
-        const targetRatio = Math.min(1, Math.max(0.001, (Number(appState.targetReachPercent) || 90) / 100));
-        const targetItem = distribution.items.find((entry) => entry.cumulativeProb >= targetRatio - 1e-12);
-        const requiredSpend = targetItem ? targetItem.spend : distribution.maxSpend;
+        const targetFrac = parsePercentToFraction(appState.targetReachText || String(appState.targetReachPercent));
+        const targetRatio = Number(targetFrac.num) / Number(targetFrac.den);
+        const targetLabel = `${(targetRatio * 100).toFixed(targetRatio * 100 % 1 === 0 ? 0 : 1)}%`;
 
-        if (balance.additionalSpendLimit >= requiredSpend) {
+        const meetsTargetExact = (addSupply) => {
+          const res = computeFeasibleExact(
+            analysis.plan.layerSteps,
+            analysis.spentItems,
+            supply.grossSupply + addSupply,
+            analysis.bonusArr
+          );
+          return res.reachNum * targetFrac.den >= targetFrac.num * res.reachDen;
+        };
+
+        const meetsTargetFloat = (addSupply) => {
+          const res = computeFeasibleFloat(
+            analysis.plan.layerSteps,
+            analysis.spentItems,
+            supply.grossSupply + addSupply,
+            analysis.bonusArr,
+            false
+          );
+          return res.reachProb >= targetRatio - 1e-12;
+        };
+
+        const currentMeets = analysis.plan.isExact
+          ? analysis.feasible.reachNum * targetFrac.den >= targetFrac.num * analysis.feasible.reachDen
+          : analysis.feasible.reachProb >= targetRatio - 1e-12;
+
+        if (currentMeets) {
           resultBox.innerHTML =
-            `現在の構成（追加金額 <strong>¥0</strong>）で目標到達率 <strong>${(targetRatio * 100).toFixed(1)}%</strong>（必要追加消費 ${requiredSpend} 個）を満たしています。`;
+            `現在の構成（追加金額 <strong>¥0</strong>）で目標到達率 <strong>${targetLabel}</strong> を満たしています。`;
           return;
         }
 
-        let low = 1;
-        let high = Math.max(1, requiredSpend + balance.shortage);
-        while (
-          calculateSpendBalance(balance.spentItems, supply.grossSupply + high).additionalSpendLimit < requiredSpend &&
-          high < 200000
-        ) {
-          high *= 2;
-        }
-        while (low < high) {
-          const mid = Math.floor((low + high) / 2);
-          if (
-            calculateSpendBalance(balance.spentItems, supply.grossSupply + mid).additionalSpendLimit >= requiredSpend
-          ) {
-            high = mid;
-          } else {
-            low = mid + 1;
-          }
-        }
-        const requiredAddItems = low;
+        // 理論上の最大不足数（将来報酬を無視しても100%届く上界）
+        const guaranteedExtra = Math.max(1, (analysis.spentItems + analysis.plan.maxSpend) - analysis.availableWithClaimed);
 
+        // 残りパックの総個数上限を先計算
+        let maxPackAddItems = 0;
         const choiceGroups = [];
         for (let dayIndex = 0; dayIndex < FIXED_DAYS; dayIndex++) {
           const currentLevel = appState.dailySelections[dayIndex];
           const baseYen = currentLevel >= 0 ? DAILY_PACK_LEVELS[currentLevel].totalYen : 0;
           const baseQty = currentLevel >= 0 ? DAILY_PACK_LEVELS[currentLevel].totalQty : 0;
           const options = [{ addYen: 0, addQty: 0, label: null }];
+          let groupMax = 0;
           for (let levelIndex = currentLevel + 1; levelIndex < DAILY_PACK_LEVELS.length; levelIndex++) {
             const level = DAILY_PACK_LEVELS[levelIndex];
+            const addQty = level.totalQty - baseQty;
+            if (addQty > groupMax) groupMax = addQty;
             options.push({
               addYen: level.totalYen - baseYen,
-              addQty: level.totalQty - baseQty,
+              addQty,
               dayIndex,
               targetLevel: levelIndex,
               label: `毎日購入${dayIndex + 1}日目（${level.vipLabel}）`
             });
           }
+          maxPackAddItems += groupMax;
           choiceGroups.push(options);
         }
 
@@ -2003,9 +2569,35 @@
                 label: `超得パック${formatCurrency(pack.priceYen)}×${addTimes}`
               });
             }
+            maxPackAddItems += remainingCount * pack.itemQty;
             choiceGroups.push(options);
           }
         });
+
+        // 単調性を利用した最小追加調達個数の二分探索
+        let low = 1;
+        let high = guaranteedExtra;
+        while (low < high) {
+          const mid = Math.floor((low + high) / 2);
+          if (meetsTargetFloat(mid)) {
+            high = mid;
+          } else {
+            low = mid + 1;
+          }
+        }
+
+        if (analysis.plan.isExact) {
+          while (low > 1 && meetsTargetExact(low - 1)) low--;
+          while (low < guaranteedExtra && !meetsTargetExact(low)) low++;
+        }
+
+        const requiredAddItems = low;
+
+        if (requiredAddItems > maxPackAddItems) {
+          resultBox.innerHTML =
+            `表内の3日間パック購入上限内（残り最大 +${maxPackAddItems} 個）では、目標到達率 <strong>${targetLabel}</strong>（不足 +${requiredAddItems} 個）に届きません。`;
+          return;
+        }
 
         const largeCost = 1e15;
         let minCostTable = new Float64Array(requiredAddItems + 1).fill(largeCost);
@@ -2034,17 +2626,25 @@
 
         if (minCostTable[requiredAddItems] >= largeCost || !planTable[requiredAddItems]) {
           resultBox.innerHTML =
-            `3日間の購入上限内では目標到達率 <strong>${(targetRatio * 100).toFixed(1)}%</strong>（不足 ${requiredAddItems} 個）に届きません。`;
+            `表内の3日間パック購入上限内では、目標到達率 <strong>${targetLabel}</strong>（不足 +${requiredAddItems} 個）に届きません。`;
           return;
         }
 
         const chosenOptions = planTable[requiredAddItems];
+        const totalAddedQty = chosenOptions.reduce((sum, item) => sum + item.addQty, 0);
+        const achievedResult = computeFeasibleFloat(
+          analysis.plan.layerSteps,
+          analysis.spentItems,
+          supply.grossSupply + totalAddedQty,
+          analysis.bonusArr,
+          false
+        );
         const summaryText = chosenOptions.map((item) => item.label).join(" ＋ ");
         resultBox.innerHTML = `
           <div>
-            目標到達率 <strong>${(targetRatio * 100).toFixed(1)}%</strong> の最安追加金額：
+            目標到達率 <strong>${targetLabel}</strong> の最安追加金額：
             <strong class="delta-pos">${formatCurrency(minCostTable[requiredAddItems])}</strong>
-            （必要追加消費 ${requiredSpend} 個）
+            （必要追加調達 +${requiredAddItems} 個 ／ 適用後 +${totalAddedQty} 個・到達率 <strong>${formatPercent(achievedResult.reachProb, 2)}</strong>）
           </div>
           <div style="margin: 6px 0 8px;">内訳：${summaryText}</div>
           <button type="button" class="btn btn-sm btn-celadon" id="applyCheapestBtn">この組み合わせを適用</button>
@@ -2063,26 +2663,28 @@
         });
       }
 
-      function renderDistributionGraph(distribution, balance) {
+      function renderDistributionGraph(analysis) {
         const svg = document.getElementById("distributionSvg");
+        const legend = document.getElementById("chartLegend");
         const inspector = document.getElementById("inspectorBar");
         const svgNs = "http://www.w3.org/2000/svg";
         svg.innerHTML = "";
 
-        if (distribution.errorMessage || distribution.items.length === 0) {
+        if (analysis.errorMessage || analysis.items.length === 0) {
+          legend.innerHTML = "";
           inspector.innerHTML = "";
           return;
         }
 
-        const entries = distribution.items;
+        const entries = analysis.items;
         const width = 740;
         const height = 252;
-        const pad = { top: 24, right: 20, bottom: 32, left: 52 };
+        const pad = { top: 20, right: 20, bottom: 32, left: 52 };
         const plotWidth = width - pad.left - pad.right;
         const plotHeight = height - pad.top - pad.bottom;
         const peakValue =
           appState.chartMode === "pmf"
-            ? Math.max(...entries.map((entry) => entry.prob), 0.001) * 1.14
+            ? Math.max(...entries.map((entry) => entry.uncondProb), 0.001) * 1.14
             : 1.02;
 
         const appendSvg = (tag, attrs) => {
@@ -2120,19 +2722,42 @@
         const barWidth = Math.max(2, Math.min(24, slotWidth * 0.78));
 
         if (appState.chartMode === "pmf") {
+          legend.innerHTML = `
+            <span class="legend-item"><span class="swatch" style="background: var(--celadon);"></span>到達可能</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--celadon-pale);"></span>途中不足で失敗</span>
+            <span class="legend-item"><span class="swatch" style="background: var(--gold);"></span>選択中</span>
+          `;
+
           entries.forEach((entry, idx) => {
             const centerX = pad.left + (idx + 0.5) * slotWidth;
-            const barHeight = (entry.prob / peakValue) * plotHeight;
+            const totalHeight = (entry.uncondProb / peakValue) * plotHeight;
+            const reachHeight = (entry.reachProb / peakValue) * plotHeight;
             const isActive = entry.spend === appState.inspectedSpend;
-            appendSvg("rect", {
-              x: centerX - barWidth / 2,
-              y: pad.top + plotHeight - barHeight,
-              width: barWidth,
-              height: Math.max(1.5, barHeight),
-              rx: 2,
-              fill: isActive ? "var(--gold)" : "var(--celadon)",
-              opacity: entry.spend <= balance.additionalSpendLimit ? "0.93" : "0.36"
-            });
+
+            // 全体高さ（途中不足分を含む背景棒）
+            if (totalHeight > 0) {
+              appendSvg("rect", {
+                x: centerX - barWidth / 2,
+                y: pad.top + plotHeight - totalHeight,
+                width: barWidth,
+                height: Math.max(1.5, totalHeight),
+                rx: 2,
+                fill: isActive ? "#e6d1a8" : "var(--celadon-pale)"
+              });
+            }
+
+            // 到達可能分（前面の濃い棒）
+            if (reachHeight > 0) {
+              appendSvg("rect", {
+                x: centerX - barWidth / 2,
+                y: pad.top + plotHeight - reachHeight,
+                width: barWidth,
+                height: Math.max(1.5, reachHeight),
+                rx: 2,
+                fill: isActive ? "var(--gold)" : "var(--celadon)"
+              });
+            }
+
             const clickArea = appendSvg("rect", {
               x: pad.left + idx * slotWidth,
               y: pad.top,
@@ -2143,27 +2768,65 @@
             });
             clickArea.addEventListener("click", () => {
               appState.inspectedSpend = entry.spend;
-              renderDistributionGraph(distribution, balance);
+              renderDistributionGraph(analysis);
             });
           });
         } else {
-          const points = entries.map((entry, idx) => ({
+          legend.innerHTML = `
+            <span class="legend-item"><span class="swatch" style="background: var(--celadon); height: 3px;"></span>実際の累積到達率</span>
+            <span class="legend-item"><span class="swatch-line"></span>全体累積（無制限時）</span>
+          `;
+
+          const uncondPts = entries.map((entry, idx) => ({
             posX: pad.left + (idx + 0.5) * slotWidth,
-            posY: pad.top + plotHeight - (entry.cumulativeProb / peakValue) * plotHeight,
+            posY: pad.top + plotHeight - (entry.uncondCumProb / peakValue) * plotHeight
+          }));
+          const reachPts = entries.map((entry, idx) => ({
+            posX: pad.left + (idx + 0.5) * slotWidth,
+            posY: pad.top + plotHeight - (entry.cumReachProb / peakValue) * plotHeight,
             entry
           }));
-          const linePath = points
+
+          const uncondPath = uncondPts
             .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.posX.toFixed(1)},${pt.posY.toFixed(1)}`)
             .join(" ");
-          const areaPath = `${linePath} L${points[points.length - 1].posX.toFixed(1)},${pad.top + plotHeight} L${points[0].posX.toFixed(1)},${pad.top + plotHeight} Z`;
+          appendSvg("path", {
+            d: uncondPath,
+            fill: "none",
+            stroke: "var(--ink-soft)",
+            "stroke-width": "1.6",
+            "stroke-dasharray": "4 3"
+          });
+
+          const reachPath = reachPts
+            .map((pt, idx) => `${idx === 0 ? "M" : "L"}${pt.posX.toFixed(1)},${pt.posY.toFixed(1)}`)
+            .join(" ");
+          const areaPath = `${reachPath} L${reachPts[reachPts.length - 1].posX.toFixed(1)},${pad.top + plotHeight} L${reachPts[0].posX.toFixed(1)},${pad.top + plotHeight} Z`;
           appendSvg("path", { d: areaPath, fill: "var(--celadon-soft)" });
           appendSvg("path", {
-            d: linePath,
+            d: reachPath,
             fill: "none",
             stroke: "var(--celadon)",
             "stroke-width": "2.2"
           });
-          points.forEach((pt, idx) => {
+
+          reachPts.forEach((pt, idx) => {
+            if (pt.entry.spend === appState.inspectedSpend) {
+              appendSvg("line", {
+                x1: pt.posX,
+                x2: pt.posX,
+                y1: pad.top,
+                y2: pad.top + plotHeight,
+                stroke: "var(--gold)",
+                "stroke-dasharray": "3 3"
+              });
+              appendSvg("circle", {
+                cx: pt.posX,
+                cy: pt.posY,
+                r: 4,
+                fill: "var(--gold)"
+              });
+            }
             const clickArea = appendSvg("rect", {
               x: pad.left + idx * slotWidth,
               y: pad.top,
@@ -2174,36 +2837,9 @@
             });
             clickArea.addEventListener("click", () => {
               appState.inspectedSpend = pt.entry.spend;
-              renderDistributionGraph(distribution, balance);
+              renderDistributionGraph(analysis);
             });
           });
-        }
-
-        // 追加消費できる上限の縦マーカー線
-        const firstSpend = entries[0].spend;
-        const lastSpend = entries[entries.length - 1].spend;
-        const limitValue = balance.additionalSpendLimit;
-        if (limitValue >= firstSpend && limitValue <= lastSpend) {
-          const fraction = lastSpend === firstSpend ? 0.5 : (limitValue - firstSpend) / (lastSpend - firstSpend);
-          const markerX = pad.left + fraction * plotWidth;
-          appendSvg("line", {
-            x1: markerX,
-            x2: markerX,
-            y1: pad.top,
-            y2: pad.top + plotHeight,
-            stroke: "var(--vermilion)",
-            "stroke-width": "2",
-            "stroke-dasharray": "5 3"
-          });
-          const markerText = appendSvg("text", {
-            x: Math.min(pad.left + plotWidth - 4, Math.max(pad.left + 4, markerX)),
-            y: pad.top - 7,
-            "text-anchor": "middle",
-            "font-size": "10",
-            "font-weight": "700",
-            fill: "var(--vermilion)"
-          });
-          markerText.textContent = `上限 ${limitValue}個`;
         }
 
         const stepStride = Math.max(1, Math.ceil(count / 9));
@@ -2222,35 +2858,35 @@
 
         const selected =
           entries.find((entry) => entry.spend === appState.inspectedSpend) ||
-          entries.find((entry) => entry.spend === distribution.medianSpend) ||
+          entries.find((entry) => entry.spend === analysis.medianSpend) ||
           entries[0];
         appState.inspectedSpend = selected.spend;
 
         inspector.innerHTML = `
           <div><span class="kpi-label">追加消費個数</span><br/><strong>${selected.spend} 個</strong></div>
-          <div><span class="kpi-label">出現率</span><br/><strong>${formatPercent(selected.prob, 4)}</strong></div>
-          <div><span class="kpi-label">累積到達率</span><br/><strong>${formatPercent(selected.cumulativeProb, 4)}</strong></div>
-          <div><span class="kpi-label">超過率</span><br/><strong>${formatPercent(selected.exceedProb, 4)}</strong></div>
+          <div><span class="kpi-label">全体出現率</span><br/><strong>${formatPercent(selected.uncondProb, 4)}</strong></div>
+          <div><span class="kpi-label">到達可能率（内数）</span><br/><strong>${formatPercent(selected.reachProb, 4)}</strong></div>
+          <div><span class="kpi-label">累積到達率</span><br/><strong>${formatPercent(selected.cumReachProb, 4)}</strong></div>
           <div class="inspector-frac">${
-            distribution.isExact
-              ? `累積到達率の厳密分数（${selected.spend} 個以下）：${formatReducedRatio(selected.exactCumulative, distribution.exactDenominator)}`
-              : "倍精度浮動小数点による計算値"
+            analysis.plan.isExact
+              ? `累積到達率の厳密分数（${selected.spend} 個以下）：${formatReducedRatio(selected.cumReachNum, analysis.commonDenom)} ／ この消費数での到達可能：${formatReducedRatio(selected.reachNum, analysis.commonDenom)}`
+              : `倍精度浮動小数点による計算値 ／ 全体累積（無制限時）：${formatPercent(selected.uncondCumProb, 4)}`
           }</div>
         `;
       }
 
-      function renderLayerBreakdown(distribution) {
+      function renderLayerBreakdown(analysis) {
         const body = document.getElementById("layerBreakdownBody");
         const sub = document.getElementById("layerSummarySub");
-        if (distribution.errorMessage) {
+        if (analysis.errorMessage) {
           body.innerHTML = "";
           sub.textContent = "-";
           return;
         }
-        sub.textContent = `期待合計 ${distribution.expectedSpend.toFixed(2)} 個`;
+        sub.textContent = `期待合計 ${analysis.plan.expectedSpend.toFixed(2)} 個`;
 
         const ordered = [...BOARD_ROWS].reverse();
-        const unopenedReversed = [...distribution.rowUnopened].reverse();
+        const unopenedReversed = [...analysis.plan.rowUnopened].reverse();
 
         body.innerHTML = ordered
           .map((rowMeta, idx) => {
@@ -2258,7 +2894,7 @@
             const currentExp =
               currentUnopened > 0 ? rowMeta.itemCost * ((currentUnopened + 1) / 2) : 0;
             const fullLoopExp =
-              distribution.fullStageCount * rowMeta.itemCost * ((rowMeta.cellCount + 1) / 2);
+              analysis.plan.fullStageCount * rowMeta.itemCost * ((rowMeta.cellCount + 1) / 2);
             const rowExpected = currentExp + fullLoopExp;
             return `
               <tr>
@@ -2266,7 +2902,7 @@
                 <td><strong>${rowMeta.label}</strong></td>
                 <td>${rowMeta.itemCost} 個</td>
                 <td>${currentUnopened} マス</td>
-                <td>${distribution.fullStageCount} 回</td>
+                <td>${analysis.plan.fullStageCount} 回</td>
                 <td>${rowExpected.toFixed(2)} 個</td>
               </tr>
             `;
@@ -2274,8 +2910,8 @@
           .join("");
       }
 
-      function getFilteredProbabilityRows(distribution) {
-        if (!distribution || distribution.errorMessage) return [];
+      function getFilteredProbabilityRows(analysis) {
+        if (!analysis || analysis.errorMessage) return [];
         const filterText = appState.rangeFilterText.trim();
         let rangeLow = null;
         let rangeHigh = null;
@@ -2291,16 +2927,16 @@
           }
         }
 
-        return distribution.items.filter((entry) => {
-          if (entry.prob < appState.minProbThreshold) return false;
+        return analysis.items.filter((entry) => {
+          if (entry.uncondProb < appState.minProbThreshold) return false;
           if (exactSpend !== null && entry.spend !== exactSpend) return false;
           if (rangeLow !== null && (entry.spend < rangeLow || entry.spend > rangeHigh)) return false;
           return true;
         });
       }
 
-      function renderProbabilityTable(distribution) {
-        const filteredRows = getFilteredProbabilityRows(distribution);
+      function renderProbabilityTable(analysis) {
+        const filteredRows = getFilteredProbabilityRows(analysis);
         document.getElementById("tableCountLabel").textContent = `${filteredRows.length} 件表示`;
         const body = document.getElementById("probTableBody");
         body.innerHTML = filteredRows
@@ -2308,9 +2944,10 @@
             (entry) => `
           <tr class="${entry.spend === appState.inspectedSpend ? "is-selected" : ""}">
             <td>${entry.spend} 個</td>
-            <td>${formatPercent(entry.prob, 4)}</td>
-            <td>${formatPercent(entry.cumulativeProb, 4)}</td>
-            <td>${formatPercent(entry.exceedProb, 4)}</td>
+            <td>${formatPercent(entry.uncondProb, 4)}</td>
+            <td>${formatPercent(entry.reachProb, 4)}</td>
+            <td><strong>${formatPercent(entry.cumReachProb, 4)}</strong></td>
+            <td>${formatPercent(entry.uncondCumProb, 4)}</td>
           </tr>
         `
           )
@@ -2321,19 +2958,17 @@
         renderPyramidBoard();
         const supply = calculateSupplyTotals();
         const spentItems = Math.max(0, Math.floor(Number(appState.spentItems) || 0));
-        const balance = calculateSpendBalance(spentItems, supply.grossSupply);
-        const distribution = computeSpendDistribution();
-        appState.latestDistribution = distribution;
-        const reachResult = findReachProbability(distribution, balance.additionalSpendLimit);
+        const analysis = computeFullAnalysis(spentItems, supply.grossSupply);
+        appState.latestAnalysis = analysis;
 
-        renderRewardTable(balance);
+        renderRewardTable(analysis);
         renderShopSection(supply);
-        renderSummaryAndBalance(distribution, supply, balance, reachResult);
-        renderPackComparisonTable(distribution, supply, balance, reachResult);
-        renderCheapestSearch(distribution, supply, balance);
-        renderDistributionGraph(distribution, balance);
-        renderLayerBreakdown(distribution);
-        renderProbabilityTable(distribution);
+        renderSummaryAndBalance(analysis, supply);
+        renderPackComparisonTable(analysis, supply);
+        renderCheapestSearch(analysis, supply);
+        renderDistributionGraph(analysis);
+        renderLayerBreakdown(analysis);
+        renderProbabilityTable(analysis);
       }
 
       /* ===================================================================
@@ -2345,27 +2980,82 @@
           renderAll();
         });
 
-        document.getElementById("currentStageInput").addEventListener("input", (event) => {
-          const startStage = Math.max(0, Math.floor(Number(event.target.value) || 0));
-          appState.currentStage = startStage;
-          const targetInput = document.getElementById("targetStageInput");
-          targetInput.min = String(startStage);
-          if (appState.targetStage < startStage) {
-            appState.targetStage = startStage;
-            targetInput.value = String(startStage);
+        const blockNonIntegerKeys = (event) => {
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
+          if (["-", "+", "e", "E", "."].includes(event.key)) {
+            event.preventDefault();
+          }
+        };
+
+        const currentStageInput = document.getElementById("currentStageInput");
+        const targetStageInput = document.getElementById("targetStageInput");
+
+        currentStageInput.addEventListener("keydown", blockNonIntegerKeys);
+        targetStageInput.addEventListener("keydown", blockNonIntegerKeys);
+
+        currentStageInput.addEventListener("input", (event) => {
+          const raw = event.target.value;
+          if (raw === "") return;
+          const parsed = Number(raw);
+          if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < MIN_STAGE || parsed > MAX_STAGE) {
+            const clamped = normalizePositiveInteger(parsed, MIN_STAGE, MAX_STAGE, MIN_STAGE);
+            event.target.value = String(clamped);
+            appState.currentStage = clamped;
+          } else {
+            appState.currentStage = parsed;
+          }
+          targetStageInput.min = String(appState.currentStage);
+          if (appState.targetStage < appState.currentStage) {
+            appState.targetStage = appState.currentStage;
+            targetStageInput.value = String(appState.targetStage);
           }
           renderAll();
         });
 
-        document.getElementById("targetStageInput").addEventListener("input", (event) => {
-          const startStage = Math.max(0, Math.floor(Number(appState.currentStage) || 0));
-          const parsedTarget = Math.floor(Number(event.target.value) || startStage);
-          const validTarget = Math.max(startStage, parsedTarget);
-          appState.targetStage = validTarget;
-          event.target.min = String(startStage);
-          if (parsedTarget < startStage) {
-            event.target.value = String(startStage);
+        currentStageInput.addEventListener("blur", () => {
+          const clamped = normalizePositiveInteger(
+            currentStageInput.value,
+            MIN_STAGE,
+            MAX_STAGE,
+            appState.currentStage || MIN_STAGE
+          );
+          appState.currentStage = clamped;
+          currentStageInput.value = String(clamped);
+          targetStageInput.min = String(clamped);
+          if (appState.targetStage < clamped) {
+            appState.targetStage = clamped;
+            targetStageInput.value = String(clamped);
           }
+          renderAll();
+        });
+
+        targetStageInput.addEventListener("input", (event) => {
+          const raw = event.target.value;
+          if (raw === "") return;
+          const startStage = normalizePositiveInteger(appState.currentStage, MIN_STAGE, MAX_STAGE, MIN_STAGE);
+          const parsed = Number(raw);
+          if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < MIN_STAGE || parsed > MAX_STAGE) {
+            const clamped = normalizePositiveInteger(parsed, startStage, MAX_STAGE, startStage);
+            event.target.value = String(clamped);
+            appState.targetStage = clamped;
+          } else {
+            appState.targetStage = Math.max(startStage, parsed);
+          }
+          event.target.min = String(startStage);
+          renderAll();
+        });
+
+        targetStageInput.addEventListener("blur", () => {
+          const startStage = normalizePositiveInteger(appState.currentStage, MIN_STAGE, MAX_STAGE, MIN_STAGE);
+          const clamped = normalizePositiveInteger(
+            targetStageInput.value,
+            startStage,
+            MAX_STAGE,
+            Math.max(startStage, appState.targetStage)
+          );
+          appState.targetStage = clamped;
+          targetStageInput.value = String(clamped);
+          targetStageInput.min = String(startStage);
           renderAll();
         });
 
@@ -2385,9 +3075,6 @@
         document.getElementById("spentIncOne").addEventListener("click", () => {
           updateSpentItems(appState.spentItems + 1);
         });
-        document.getElementById("spentIncFive").addEventListener("click", () => {
-          updateSpentItems(appState.spentItems + 5);
-        });
         document.getElementById("spentClear").addEventListener("click", () => {
           updateSpentItems(0);
         });
@@ -2395,6 +3082,26 @@
         document.getElementById("handItemsInput").addEventListener("input", (event) => {
           appState.handItems = Math.max(0, Math.floor(Number(event.target.value) || 0));
           renderAll();
+        });
+
+        document.getElementById("addRewardStepBtn").addEventListener("click", () => {
+          const msInput = document.getElementById("customMilestoneInput");
+          const bnInput = document.getElementById("customBonusInput");
+          const ms = Math.floor(Number(msInput.value));
+          const bn = Math.floor(Number(bnInput.value));
+          if (!Number.isFinite(ms) || ms < 1 || !Number.isFinite(bn) || bn < 1) {
+            showNotification("節目と報酬には1以上の整数を入力してください");
+            return;
+          }
+          if (appState.rewardSteps.some((step) => step.milestone === ms)) {
+            showNotification(`節目 ${ms} 個は既に登録済みです`);
+            return;
+          }
+          appState.rewardSteps.push({ milestone: ms, bonus: bn, isCustom: true });
+          msInput.value = "";
+          bnInput.value = "";
+          renderAll();
+          showNotification(`節目 ${ms} 個（+${bn} 個）を追加しました`);
         });
 
         document.getElementById("toggleTaskBtn").addEventListener("click", () => {
@@ -2435,13 +3142,15 @@
 
         document.querySelectorAll("[data-preset-rate]").forEach((button) => {
           button.addEventListener("click", (event) => {
-            const preset = Number(event.target.dataset.presetRate);
-            appState.targetReachPercent = preset;
-            document.getElementById("targetRateInput").value = String(preset);
+            const preset = event.target.dataset.presetRate;
+            appState.targetReachPercent = Number(preset);
+            appState.targetReachText = preset;
+            document.getElementById("targetRateInput").value = preset;
             renderAll();
           });
         });
         document.getElementById("targetRateInput").addEventListener("input", (event) => {
+          appState.targetReachText = event.target.value;
           appState.targetReachPercent = Number(event.target.value) || 90;
         });
         document.getElementById("searchCheapestBtn").addEventListener("click", () => {
@@ -2463,25 +3172,25 @@
 
         document.getElementById("rangeFilterInput").addEventListener("input", (event) => {
           appState.rangeFilterText = event.target.value;
-          if (appState.latestDistribution) {
-            renderProbabilityTable(appState.latestDistribution);
+          if (appState.latestAnalysis) {
+            renderProbabilityTable(appState.latestAnalysis);
           }
         });
         document.getElementById("minProbSelect").addEventListener("change", (event) => {
           appState.minProbThreshold = Number(event.target.value) || 0;
-          if (appState.latestDistribution) {
-            renderProbabilityTable(appState.latestDistribution);
+          if (appState.latestAnalysis) {
+            renderProbabilityTable(appState.latestAnalysis);
           }
         });
 
         document.getElementById("copyCsvBtn").addEventListener("click", () => {
-          if (!appState.latestDistribution || appState.latestDistribution.errorMessage) return;
-          const rows = getFilteredProbabilityRows(appState.latestDistribution);
-          const csvLines = ["追加消費個数,出現率,累積到達率,超過率"]
+          if (!appState.latestAnalysis || appState.latestAnalysis.errorMessage) return;
+          const rows = getFilteredProbabilityRows(appState.latestAnalysis);
+          const csvLines = ["追加消費個数,全体出現率,到達可能率,累積到達率,全体累積（無制限時）"]
             .concat(
               rows.map(
                 (entry) =>
-                  `${entry.spend},${entry.prob.toPrecision(10)},${entry.cumulativeProb.toPrecision(10)},${entry.exceedProb.toPrecision(10)}`
+                  `${entry.spend},${entry.uncondProb.toPrecision(10)},${entry.reachProb.toPrecision(10)},${entry.cumReachProb.toPrecision(10)},${entry.uncondCumProb.toPrecision(10)}`
               )
             )
             .join("\n");
